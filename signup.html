@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#070708" />
+    <title>Sign up · Clip Farmer</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="tokens.css?v=1" />
+    <link rel="stylesheet" href="styles.css?v=8" />
+    <script>document.documentElement.classList.add("js");</script>
+  </head>
+  <body data-page="signup">
+    <canvas id="auth-particles" class="page-particles" aria-hidden="true"></canvas>
+    <a class="skip" href="#signup-form">Skip to the form</a>
+    <header class="nav">
+      <a class='brand' href='/'>
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="9" y="4.5" width="14" height="23" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M9 18.5h14" stroke="currentColor" stroke-width="1.5" />
+          <rect x="12" y="8" width="8" height="6.5" rx="1" fill="currentColor" />
+          <circle cx="16" cy="22.6" r="1.8" fill="currentColor" />
+        </svg>
+        <span>Clip Farmer</span>
+      </a>
+      <a class='nav-login' href='/login' id='nav-login'>Log in</a>
+    </header>
+    <main class="auth-shell">
+      <form class="auth-card tilt" id="signup-form" method="post" action="signup.html">
+        <h1>Create an account</h1>
+        <p class="account-mode" id="account-mode"></p>
+        <label>Username
+          <input name="username" type="text" autocomplete="username" required minlength="2" maxlength="24" pattern="[A-Za-z0-9_]{2,24}" />
+        </label>
+        <label>Email
+          <input name="email" type="email" autocomplete="email" required maxlength="254" />
+        </label>
+        <label>Password
+          <input name="password" type="password" autocomplete="new-password" required minlength="8" />
+        </label>
+        <p class="form-error" id="form-error" role="alert" hidden></p>
+        <button class="btn btn-primary" type="submit">Create account</button>
+        <p class="auth-switch">Already have an account? <a href='/login'>Log in</a></p>
+      </form>
+    </main>
+    <script src="auth-config.js" defer></script>
+    <script src="auth.js?v=5" defer></script>
+    <script src="particles.js" defer></script>
+    <script src="pages.js" defer></script>
+  </body>
+</html>

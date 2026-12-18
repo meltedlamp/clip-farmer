@@ -1,0 +1,3 @@
+Kokoro-82M voice for "Generate a clip".
+kokoro-js 1.2.1 (Apache-2.0, hexgrad / Xenova) bundled with phonemizer 1.2.1 (espeak-ng, GPL-3.0-or-later; source: https://github.com/espeak-ng/espeak-ng and https://github.com/xenova/phonemizer.js).
+Model weights: onnx-community/Kokoro-82M-v1.0-ONNX (Apache-2.0), downloaded from Hugging Face on first use.

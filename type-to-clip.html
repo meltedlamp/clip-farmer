@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#07060d" />
+    <meta name="robots" content="noindex" />
+    <title>Clip Farmer · Type a request</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="clipserver-ui.css?v=1" />
+    <style>
+      @font-face { font-family: Inter; src: url(/fonts/inter-400.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+      @font-face { font-family: Inter; src: url(/fonts/inter-600.woff2) format("woff2"); font-weight: 600 700; font-display: swap; }
+      body { margin: 0; background: #07060d; color: #f5f4f8; font-family: Inter, system-ui, sans-serif; }
+      header { max-width: 880px; margin: 0 auto; padding: 28px 20px 8px; }
+      header a { color: #d9a8ff; font-size: 14px; }
+      h1 { font-size: 28px; margin: 12px 0 6px; }
+      header p { color: #9b97a8; margin: 0 0 18px; font-size: 15px; }
+      main { padding: 0 20px 48px; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="/app">← Back to Clip Farmer</a>
+      <h1>Type a request, get Shorts</h1>
+      <p>Clip Farmer finds the video, picks the best moments and edits vertical clips with captions. Preview feature.</p>
+    </header>
+    <main><div data-clipserver="/api/clipserver"></div></main>
+    <script src="clipserver-ui.js?v=1" defer></script>
+  </body>
+</html>

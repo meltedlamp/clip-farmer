@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#070708" />
+    <title>Dashboard · Clip Farmer</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="tokens.css?v=1" />
+    <link rel="stylesheet" href="styles.css?v=8" />
+    <script>document.documentElement.classList.add("js");</script>
+  </head>
+  <body data-page="dashboard">
+    <a class="skip" href="#app">Skip to the desk</a>
+    <header class="nav">
+      <a class='brand' href='/'>
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="9" y="4.5" width="14" height="23" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M9 18.5h14" stroke="currentColor" stroke-width="1.5" />
+          <rect x="12" y="8" width="8" height="6.5" rx="1" fill="currentColor" />
+          <circle cx="16" cy="22.6" r="1.8" fill="currentColor" />
+        </svg>
+        <span>Clip Farmer</span>
+      </a>
+      <a class='nav-login' href='/login' id='nav-login'>Log in</a>
+    </header>
+    <p class="auth-gate" id="auth-gate">Checking this device…</p>
+    <main class="dash-main" id="app" hidden>
+      <div class="wrap dash">
+        <section class="quick-start" aria-labelledby="qs-heading">
+          <div class="qs-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" width="48" height="48">
+              <defs>
+                <linearGradient id="qs-logo" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#ff4fd8" />
+                  <stop offset="1" stop-color="#3ee0ff" />
+                </linearGradient>
+              </defs>
+              <rect width="48" height="48" rx="14" fill="url(#qs-logo)" />
+              <path d="M20 16l14 8-14 8z" fill="#fff" />
+            </svg>
+          </div>
+          <h2 id="qs-heading">What are we <span>clipping</span> today?</h2>
+          <p class="qs-lead">Cut a Short in this browser. No install.</p>
+          <a class='qs-go' href='/app'>Try Clip Farmer</a>
+          <p class="qs-pro"><a href='/#download'>Desktop app (Pro)</a></p>
+        </section>
+        <div class="dash-head">
+          <h1 id="greet">Your desk</h1>
+          <div class="dash-links">
+            <a href='/settings'>Settings</a>
+            <button class="text-button" id="logout" type="button">Log out</button>
+          </div>
+        </div>
+        <p class="account-mode" id="account-mode"></p>
+        <p class="section-intro">A new account starts empty. Prompts, channels, and run notes stay with this login. No tokens or keys belong here.</p>
+
+        <section class="panel" aria-labelledby="prompts-heading">
+          <h2 id="prompts-heading">Saved prompts</h2>
+          <form id="prompt-form" method="post" action="dashboard.html">
+            <label>Prompt
+              <textarea name="body" required maxlength="500" rows="3" placeholder="make 3 NickEh30 GTA 6 villain-arc Shorts"></textarea>
+            </label>
+            <p class="form-error" id="prompt-error" role="alert" hidden></p>
+            <button class="btn btn-primary" type="submit">Save prompt</button>
+          </form>
+          <div class="entry-list" id="prompt-list"></div>
+        </section>
+
+        <div class="dash-grid">
+          <section class="panel" aria-labelledby="channels-heading">
+            <h2 id="channels-heading">Channels</h2>
+            <form id="channel-form" method="post" action="dashboard.html">
+              <label>Name
+                <input name="name" type="text" required maxlength="80" />
+              </label>
+              <label>Platform
+                <select name="platform">
+                  <option>YouTube</option>
+                  <option>Phone</option>
+                </select>
+              </label>
+              <label>Notes
+                <textarea name="notes" maxlength="280" rows="2" placeholder="What this channel is for"></textarea>
+              </label>
+              <p class="form-error" id="channel-error" role="alert" hidden></p>
+              <button class="btn btn-primary" type="submit">Add channel</button>
+            </form>
+            <div class="entry-list" id="channel-list"></div>
+          </section>
+
+          <section class="panel" aria-labelledby="runs-heading">
+            <h2 id="runs-heading">Run history</h2>
+            <form id="run-form" method="post" action="dashboard.html">
+              <label>Title
+                <input name="title" type="text" required maxlength="140" />
+              </label>
+              <label>Streamer
+                <input name="streamer" type="text" required maxlength="80" />
+              </label>
+              <label>Date
+                <input name="date" type="date" required />
+              </label>
+              <label>YouTube link
+                <input name="youtube" type="url" inputmode="url" placeholder="https://www.youtube.com/shorts/…" maxlength="300" />
+              </label>
+              <p class="form-error" id="run-error" role="alert" hidden></p>
+              <button class="btn btn-primary" type="submit">Add run</button>
+            </form>
+            <div class="entry-list" id="run-list"></div>
+          </section>
+        </div>
+      </div>
+    </main>
+    <script src="auth-config.js" defer></script>
+    <script src="auth.js?v=5" defer></script>
+    <script src="particles.js" defer></script>
+    <script src="pages.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,1338 @@
+{
+ "about": "Clip Farmer meme library. Only self-made (CC0) assets and open-licensed emoji art. Drop your own png/jpg/wav/mp3/mp4 into assets\\memes\\user\\ (or users\\NAME\\memes\\) - they are picked up automatically, named after the file. Never add copyrighted meme clips or sounds.",
+ "emoji_font": "/usr/share/fonts/truetype/noto/NotoColorEmoji.ttf",
+ "assets": [
+  {
+   "id": "whoosh",
+   "type": "sound",
+   "file": "sounds/whoosh.wav",
+   "tags": [
+    "transition",
+    "fast",
+    "cut"
+   ],
+   "mood": [
+    "hype",
+    "any"
+   ],
+   "when": "between cuts, zoom-ins, scene changes",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "boom",
+   "type": "sound",
+   "file": "sounds/boom.wav",
+   "tags": [
+    "impact",
+    "boom",
+    "bass",
+    "drop"
+   ],
+   "mood": [
+    "hype",
+    "funny",
+    "rage"
+   ],
+   "when": "the punchline hit, a sudden loud moment, a kill, a reveal (use once or twice per Short)",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "record_scratch",
+   "type": "sound",
+   "file": "sounds/record_scratch.wav",
+   "tags": [
+    "scratch",
+    "pause",
+    "stop",
+    "awkward"
+   ],
+   "mood": [
+    "funny",
+    "awkward"
+   ],
+   "when": "freeze-frame 'wait, what?' moments, awkward pauses, before an explanation",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "ding",
+   "type": "sound",
+   "file": "sounds/ding.wav",
+   "tags": [
+    "ding",
+    "correct",
+    "idea",
+    "point"
+   ],
+   "mood": [
+    "tutorial",
+    "funny"
+   ],
+   "when": "a correct answer, a good point, a tip appearing",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "pop",
+   "type": "sound",
+   "file": "sounds/pop.wav",
+   "tags": [
+    "pop",
+    "sticker",
+    "emoji"
+   ],
+   "mood": [
+    "any"
+   ],
+   "when": "under every emoji/sticker pop-up",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "glitch",
+   "type": "sound",
+   "file": "sounds/glitch.wav",
+   "tags": [
+    "glitch",
+    "error",
+    "digital"
+   ],
+   "mood": [
+    "rage",
+    "hype",
+    "gaming"
+   ],
+   "when": "glitch transitions, game crashes, 'brain lag' moments",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "riser",
+   "type": "sound",
+   "file": "sounds/riser.wav",
+   "tags": [
+    "riser",
+    "build",
+    "tension"
+   ],
+   "mood": [
+    "clutch",
+    "hype",
+    "storytime"
+   ],
+   "when": "build-up before a clutch play or a reveal",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "sad_trombone",
+   "type": "sound",
+   "file": "sounds/sad_trombone.wav",
+   "tags": [
+    "sad",
+    "fail",
+    "lose",
+    "l"
+   ],
+   "mood": [
+    "fail",
+    "funny"
+   ],
+   "when": "a fail or an L, with a black-and-white freeze",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "air_horn",
+   "type": "sound",
+   "file": "sounds/air_horn.wav",
+   "tags": [
+    "horn",
+    "win",
+    "hype",
+    "w"
+   ],
+   "mood": [
+    "hype",
+    "clutch"
+   ],
+   "when": "a big W / clutch win (once, at the payoff)",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "crickets",
+   "type": "sound",
+   "file": "sounds/crickets.wav",
+   "tags": [
+    "crickets",
+    "silence",
+    "awkward",
+    "cringe"
+   ],
+   "mood": [
+    "awkward",
+    "cringe"
+   ],
+   "when": "awkward silence after a bad joke",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "beep_censor",
+   "type": "sound",
+   "file": "sounds/beep_censor.wav",
+   "tags": [
+    "beep",
+    "censor",
+    "bleep"
+   ],
+   "mood": [
+    "any"
+   ],
+   "when": "used by the censor tool",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "tick_tock",
+   "type": "sound",
+   "file": "sounds/tick_tock.wav",
+   "tags": [
+    "tick",
+    "clock",
+    "waiting",
+    "time"
+   ],
+   "mood": [
+    "storytime",
+    "tutorial"
+   ],
+   "when": "waiting, countdowns, '3 hours later'",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "cha_ching",
+   "type": "sound",
+   "file": "sounds/cha_ching.wav",
+   "tags": [
+    "money",
+    "cash",
+    "profit",
+    "flex"
+   ],
+   "mood": [
+    "flex"
+   ],
+   "when": "money, flex, a big reward or rare drop",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "heartbeat",
+   "type": "sound",
+   "file": "sounds/heartbeat.wav",
+   "tags": [
+    "heartbeat",
+    "tension",
+    "scared",
+    "horror"
+   ],
+   "mood": [
+    "horror",
+    "clutch"
+   ],
+   "when": "tense 1-HP moments, horror jumpscare build-up",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "bruh_text",
+   "type": "image",
+   "file": "images/bruh_text.png",
+   "tags": [
+    "bruh",
+    "fail",
+    "dumb"
+   ],
+   "mood": [
+    "fail",
+    "funny"
+   ],
+   "when": "someone does something dumb or obvious",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "w_text",
+   "type": "image",
+   "file": "images/w_text.png",
+   "tags": [
+    "w",
+    "win",
+    "good"
+   ],
+   "mood": [
+    "hype",
+    "clutch"
+   ],
+   "when": "a win, a good play, a based take",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "l_text",
+   "type": "image",
+   "file": "images/l_text.png",
+   "tags": [
+    "l",
+    "lose",
+    "fail"
+   ],
+   "mood": [
+    "fail"
+   ],
+   "when": "a loss or a bad take",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "no_way_text",
+   "type": "image",
+   "file": "images/no_way_text.png",
+   "tags": [
+    "no way",
+    "shock",
+    "disbelief"
+   ],
+   "mood": [
+    "hype",
+    "shock"
+   ],
+   "when": "a shocking reveal or impossible play",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "sheesh_text",
+   "type": "image",
+   "file": "images/sheesh_text.png",
+   "tags": [
+    "sheesh",
+    "flex",
+    "impressive"
+   ],
+   "mood": [
+    "flex",
+    "hype"
+   ],
+   "when": "something impressive or clean",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "clutch_text",
+   "type": "image",
+   "file": "images/clutch_text.png",
+   "tags": [
+    "clutch",
+    "win"
+   ],
+   "mood": [
+    "clutch"
+   ],
+   "when": "last-second wins, 1vX",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "gg_text",
+   "type": "image",
+   "file": "images/gg_text.png",
+   "tags": [
+    "gg",
+    "end",
+    "over"
+   ],
+   "mood": [
+    "hype",
+    "fail"
+   ],
+   "when": "end of a round, someone got destroyed",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "rip_text",
+   "type": "image",
+   "file": "images/rip_text.png",
+   "tags": [
+    "rip",
+    "dead",
+    "died"
+   ],
+   "mood": [
+    "fail",
+    "sad"
+   ],
+   "when": "a death, a fail, losing everything",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "what_text",
+   "type": "image",
+   "file": "images/what_text.png",
+   "tags": [
+    "what",
+    "confused",
+    "shock"
+   ],
+   "mood": [
+    "shock",
+    "funny"
+   ],
+   "when": "confusion, 'did that just happen?'",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "aura_plus",
+   "type": "image",
+   "file": "images/aura_plus.png",
+   "tags": [
+    "aura",
+    "flex",
+    "cool"
+   ],
+   "mood": [
+    "flex",
+    "clutch"
+   ],
+   "when": "a cold, composed or legendary move",
+   "sound": "pop",
+   "size": 0.55,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "aura_minus",
+   "type": "image",
+   "file": "images/aura_minus.png",
+   "tags": [
+    "aura",
+    "cringe",
+    "embarrassing"
+   ],
+   "mood": [
+    "cringe",
+    "fail"
+   ],
+   "when": "an embarrassing moment",
+   "sound": "pop",
+   "size": 0.55,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "caught_4k",
+   "type": "image",
+   "file": "images/caught_4k.png",
+   "tags": [
+    "caught",
+    "exposed",
+    "lie"
+   ],
+   "mood": [
+    "irony",
+    "funny"
+   ],
+   "when": "someone gets exposed or caught lying",
+   "sound": "pop",
+   "size": 0.55,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "skill_issue",
+   "type": "image",
+   "file": "images/skill_issue.png",
+   "tags": [
+    "skill",
+    "issue",
+    "bad",
+    "noob"
+   ],
+   "mood": [
+    "fail",
+    "rage"
+   ],
+   "when": "someone blames the game for their own mistake",
+   "sound": "pop",
+   "size": 0.55,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "too_easy",
+   "type": "image",
+   "file": "images/too_easy.png",
+   "tags": [
+    "easy",
+    "ez",
+    "flex"
+   ],
+   "mood": [
+    "flex",
+    "hype"
+   ],
+   "when": "an effortless win or flex",
+   "sound": "pop",
+   "size": 0.55,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "emotional_damage",
+   "type": "image",
+   "file": "images/emotional_damage.png",
+   "tags": [
+    "roast",
+    "damage",
+    "burn"
+   ],
+   "mood": [
+    "funny",
+    "roast"
+   ],
+   "when": "a brutal roast or comeback",
+   "sound": "pop",
+   "size": 0.55,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "plot_twist",
+   "type": "image",
+   "file": "images/plot_twist.png",
+   "tags": [
+    "twist",
+    "irony",
+    "unexpected"
+   ],
+   "mood": [
+    "irony",
+    "storytime"
+   ],
+   "when": "an ironic or unexpected turn",
+   "sound": "pop",
+   "size": 0.55,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "oof_text",
+   "type": "image",
+   "file": "images/oof_text.png",
+   "tags": [
+    "oof",
+    "pain",
+    "ouch"
+   ],
+   "mood": [
+    "fail"
+   ],
+   "when": "painful moments, big damage taken",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "ratio_text",
+   "type": "image",
+   "file": "images/ratio_text.png",
+   "tags": [
+    "ratio",
+    "roast",
+    "comeback"
+   ],
+   "mood": [
+    "roast"
+   ],
+   "when": "a winning comeback in an argument",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "replay_text",
+   "type": "image",
+   "file": "images/replay_text.png",
+   "tags": [
+    "replay",
+    "again",
+    "watch"
+   ],
+   "mood": [
+    "clutch",
+    "hype"
+   ],
+   "when": "before a slow-mo replay",
+   "sound": "pop",
+   "size": 0.4,
+   "y": 0.3,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "to_be_continued",
+   "type": "image",
+   "file": "images/to_be_continued.png",
+   "tags": [
+    "to be continued",
+    "ending",
+    "cliffhanger",
+    "fail"
+   ],
+   "mood": [
+    "fail",
+    "irony"
+   ],
+   "when": "freeze on the last frame right before disaster (bottom-left)",
+   "x": 0.42,
+   "y": 0.78,
+   "size": 0.75,
+   "sound": "record_scratch",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "skull",
+   "type": "image",
+   "file": "images/skull.png",
+   "tags": [
+    "dead",
+    "funny",
+    "lmao",
+    "skull"
+   ],
+   "mood": [
+    "funny",
+    "fail"
+   ],
+   "when": "something so funny or dumb it 'killed' you",
+   "emoji": "💀",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "crying_laugh",
+   "type": "image",
+   "file": "images/crying_laugh.png",
+   "tags": [
+    "crying",
+    "funny",
+    "lol"
+   ],
+   "mood": [
+    "funny"
+   ],
+   "when": "hilarious moments, chaotic laughter",
+   "emoji": "😭",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "joy",
+   "type": "image",
+   "file": "images/joy.png",
+   "tags": [
+    "laugh",
+    "funny"
+   ],
+   "mood": [
+    "funny"
+   ],
+   "when": "light jokes",
+   "emoji": "😂",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "fire",
+   "type": "image",
+   "file": "images/fire.png",
+   "tags": [
+    "fire",
+    "hot",
+    "lit",
+    "good"
+   ],
+   "mood": [
+    "hype"
+   ],
+   "when": "amazing plays, great lines",
+   "emoji": "🔥",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "scream",
+   "type": "image",
+   "file": "images/scream.png",
+   "tags": [
+    "scared",
+    "shock",
+    "jumpscare"
+   ],
+   "mood": [
+    "horror",
+    "shock"
+   ],
+   "when": "jumpscares, shock",
+   "emoji": "😱",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "mind_blown",
+   "type": "image",
+   "file": "images/mind_blown.png",
+   "tags": [
+    "insane",
+    "crazy",
+    "mind"
+   ],
+   "mood": [
+    "shock",
+    "hype"
+   ],
+   "when": "unbelievable plays, wild facts",
+   "emoji": "🤯",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "cool",
+   "type": "image",
+   "file": "images/cool.png",
+   "tags": [
+    "cool",
+    "flex",
+    "easy"
+   ],
+   "mood": [
+    "flex"
+   ],
+   "when": "flexes, smooth moves",
+   "emoji": "😎",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "moai",
+   "type": "image",
+   "file": "images/moai.png",
+   "tags": [
+    "stone",
+    "deadpan",
+    "serious",
+    "awkward"
+   ],
+   "mood": [
+    "awkward",
+    "irony"
+   ],
+   "when": "deadpan reactions, awkward silence",
+   "emoji": "🗿",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "clown",
+   "type": "image",
+   "file": "images/clown.png",
+   "tags": [
+    "clown",
+    "dumb",
+    "fail"
+   ],
+   "mood": [
+    "fail",
+    "roast"
+   ],
+   "when": "someone made a clown of themselves",
+   "emoji": "🤡",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "eyes",
+   "type": "image",
+   "file": "images/eyes.png",
+   "tags": [
+    "look",
+    "sus",
+    "eyes",
+    "watch"
+   ],
+   "mood": [
+    "irony",
+    "storytime"
+   ],
+   "when": "something suspicious, 'watch this'",
+   "emoji": "👀",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "hundred",
+   "type": "image",
+   "file": "images/hundred.png",
+   "tags": [
+    "100",
+    "facts",
+    "true"
+   ],
+   "mood": [
+    "podcast",
+    "hype"
+   ],
+   "when": "facts, agreeing with a strong take",
+   "emoji": "💯",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "cold_face",
+   "type": "image",
+   "file": "images/cold_face.png",
+   "tags": [
+    "cold",
+    "ice",
+    "clutch"
+   ],
+   "mood": [
+    "clutch",
+    "flex"
+   ],
+   "when": "ice-cold plays",
+   "emoji": "🥶",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "angry",
+   "type": "image",
+   "file": "images/angry.png",
+   "tags": [
+    "angry",
+    "rage",
+    "mad"
+   ],
+   "mood": [
+    "rage"
+   ],
+   "when": "rage moments",
+   "emoji": "😤",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "salute",
+   "type": "image",
+   "file": "images/salute.png",
+   "tags": [
+    "salute",
+    "respect",
+    "rip"
+   ],
+   "mood": [
+    "sad",
+    "respect"
+   ],
+   "when": "respect, 'he tried'",
+   "emoji": "🫡",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "flushed",
+   "type": "image",
+   "file": "images/flushed.png",
+   "tags": [
+    "awkward",
+    "embarrassed",
+    "cringe"
+   ],
+   "mood": [
+    "cringe",
+    "awkward"
+   ],
+   "when": "awkward or embarrassing moments",
+   "emoji": "😳",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "rofl",
+   "type": "image",
+   "file": "images/rofl.png",
+   "tags": [
+    "rofl",
+    "funny"
+   ],
+   "mood": [
+    "funny"
+   ],
+   "when": "big laughs",
+   "emoji": "🤣",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "devil",
+   "type": "image",
+   "file": "images/devil.png",
+   "tags": [
+    "evil",
+    "villain",
+    "troll"
+   ],
+   "mood": [
+    "villain",
+    "troll"
+   ],
+   "when": "trolling, villain arc",
+   "emoji": "😈",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "exclaim",
+   "type": "image",
+   "file": "images/exclaim.png",
+   "tags": [
+    "important",
+    "alert"
+   ],
+   "mood": [
+    "tutorial",
+    "storytime"
+   ],
+   "when": "key point, warning",
+   "emoji": "❗",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "question",
+   "type": "image",
+   "file": "images/question.png",
+   "tags": [
+    "question",
+    "confused",
+    "what"
+   ],
+   "mood": [
+    "funny",
+    "tutorial"
+   ],
+   "when": "confusion, a question",
+   "emoji": "❓",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "trophy",
+   "type": "image",
+   "file": "images/trophy.png",
+   "tags": [
+    "win",
+    "trophy",
+    "champion"
+   ],
+   "mood": [
+    "clutch",
+    "hype"
+   ],
+   "when": "victories",
+   "emoji": "🏆",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "zap",
+   "type": "image",
+   "file": "images/zap.png",
+   "tags": [
+    "fast",
+    "speed",
+    "zap"
+   ],
+   "mood": [
+    "hype"
+   ],
+   "when": "speed, quick reactions",
+   "emoji": "⚡",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "boom_emoji",
+   "type": "image",
+   "file": "images/boom_emoji.png",
+   "tags": [
+    "boom",
+    "explosion",
+    "hit"
+   ],
+   "mood": [
+    "hype",
+    "rage"
+   ],
+   "when": "explosions, impacts",
+   "emoji": "💥",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "target",
+   "type": "image",
+   "file": "images/target.png",
+   "tags": [
+    "aim",
+    "headshot",
+    "precise"
+   ],
+   "mood": [
+    "clutch",
+    "gaming"
+   ],
+   "when": "headshots, precise plays",
+   "emoji": "🎯",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "cap",
+   "type": "image",
+   "file": "images/cap.png",
+   "tags": [
+    "cap",
+    "lie",
+    "lying"
+   ],
+   "mood": [
+    "irony",
+    "roast"
+   ],
+   "when": "someone is lying ('cap')",
+   "emoji": "🧢",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "nerd",
+   "type": "image",
+   "file": "images/nerd.png",
+   "tags": [
+    "nerd",
+    "actually",
+    "smart"
+   ],
+   "mood": [
+    "tutorial",
+    "roast"
+   ],
+   "when": "'um actually' moments, nerdy facts",
+   "emoji": "🤓",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "money_bag",
+   "type": "image",
+   "file": "images/money_bag.png",
+   "tags": [
+    "money",
+    "rich",
+    "cash"
+   ],
+   "mood": [
+    "flex"
+   ],
+   "when": "money talk, rare loot",
+   "emoji": "💰",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "brain",
+   "type": "image",
+   "file": "images/brain.png",
+   "tags": [
+    "smart",
+    "brain",
+    "big brain",
+    "idea"
+   ],
+   "mood": [
+    "tutorial",
+    "clutch"
+   ],
+   "when": "big-brain plays, smart tips",
+   "emoji": "🧠",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "pray",
+   "type": "image",
+   "file": "images/pray.png",
+   "tags": [
+    "please",
+    "pray",
+    "hope"
+   ],
+   "mood": [
+    "clutch",
+    "storytime"
+   ],
+   "when": "hoping, last chance",
+   "emoji": "🙏",
+   "sound": "pop",
+   "size": 0.28,
+   "y": 0.32,
+   "license": "OFL-1.1 (Noto Color Emoji by Google)",
+   "source": "https://github.com/googlefonts/noto-emoji"
+  },
+  {
+   "id": "card_meanwhile",
+   "type": "card",
+   "file": "cards/card_meanwhile.png",
+   "tags": [
+    "meanwhile",
+    "cutaway"
+   ],
+   "mood": [
+    "storytime",
+    "funny"
+   ],
+   "when": "jump to a contrasting moment",
+   "sound": null,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "card_hours_later",
+   "type": "card",
+   "file": "cards/card_hours_later.png",
+   "tags": [
+    "later",
+    "time",
+    "wait"
+   ],
+   "mood": [
+    "storytime",
+    "funny"
+   ],
+   "when": "time-skip jokes (pair with tick_tock)",
+   "sound": "tick_tock",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "card_directed_by",
+   "type": "card",
+   "file": "cards/card_directed_by.png",
+   "tags": [
+    "ending",
+    "fail",
+    "credits"
+   ],
+   "mood": [
+    "fail",
+    "funny"
+   ],
+   "when": "end a fail with mock credits (no music)",
+   "sound": null,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "card_wait_for_it",
+   "type": "card",
+   "file": "cards/card_wait_for_it.png",
+   "tags": [
+    "wait",
+    "hook",
+    "tension"
+   ],
+   "mood": [
+    "hook"
+   ],
+   "when": "very first second when the payoff comes later",
+   "sound": null,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "card_task_failed",
+   "type": "card",
+   "file": "cards/card_task_failed.png",
+   "tags": [
+    "fail",
+    "irony"
+   ],
+   "mood": [
+    "fail",
+    "irony"
+   ],
+   "when": "it went wrong in the funniest way",
+   "sound": "record_scratch",
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  },
+  {
+   "id": "card_moment_of_silence",
+   "type": "card",
+   "file": "cards/card_moment_of_silence.png",
+   "tags": [
+    "sad",
+    "silence",
+    "rip"
+   ],
+   "mood": [
+    "sad",
+    "fail"
+   ],
+   "when": "after a big loss (pair with sad grade)",
+   "sound": null,
+   "license": "CC0-1.0 (self-made by Clip Farmer make_assets.py)",
+   "source": "generated locally"
+  }
+ ]
+}

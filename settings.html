@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#070708" />
+    <title>Settings · Clip Farmer</title>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="tokens.css?v=1" />
+    <link rel="stylesheet" href="styles.css?v=8" />
+    <script>document.documentElement.classList.add("js");</script>
+  </head>
+  <body data-page="settings">
+    <a class="skip" href="#app">Skip to settings</a>
+    <header class="nav">
+      <a class='brand' href='/'>
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="9" y="4.5" width="14" height="23" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M9 18.5h14" stroke="currentColor" stroke-width="1.5" />
+          <rect x="12" y="8" width="8" height="6.5" rx="1" fill="currentColor" />
+          <circle cx="16" cy="22.6" r="1.8" fill="currentColor" />
+        </svg>
+        <span>Clip Farmer</span>
+      </a>
+      <a class='nav-login' href='/login' id='nav-login'>Log in</a>
+    </header>
+    <p class="auth-gate" id="auth-gate">Checking this device…</p>
+    <main class="dash-main" id="app" hidden>
+      <div class="wrap dash settings-grid">
+        <div class="dash-head">
+          <h1 id="greet">Settings</h1>
+          <div class="dash-links">
+            <a href='/dashboard'>Dashboard</a>
+            <button class="text-button" id="logout" type="button">Log out</button>
+          </div>
+        </div>
+        <p class="account-mode" id="account-mode"></p>
+
+        <section class="panel">
+          <h2>Display name</h2>
+          <form id="display-form" method="post" action="settings.html">
+            <label>Name on the desk and in copied commands
+              <input name="displayName" type="text" required maxlength="40" />
+            </label>
+            <p class="form-note" id="display-note" hidden></p>
+            <p class="form-error" id="display-error" role="alert" hidden></p>
+            <button class="btn btn-primary" type="submit">Save name</button>
+          </form>
+        </section>
+
+        <section class="panel">
+          <h2>Change password</h2>
+          <form id="password-form" method="post" action="settings.html">
+            <label>Current password
+              <input name="current" type="password" autocomplete="current-password" required />
+            </label>
+            <label>New password
+              <input name="next" type="password" autocomplete="new-password" required minlength="8" />
+            </label>
+            <label>Confirm new password
+              <input name="confirm" type="password" autocomplete="new-password" required minlength="8" />
+            </label>
+            <p class="form-note" id="password-note" hidden></p>
+            <p class="form-error" id="password-error" role="alert" hidden></p>
+            <button class="btn btn-primary" type="submit">Change password</button>
+          </form>
+        </section>
+
+        <section class="panel panel-danger">
+          <h2>Delete account</h2>
+          <form id="delete-form" method="post" action="settings.html">
+            <label>Password
+              <input name="password" type="password" autocomplete="current-password" required />
+            </label>
+            <label class="check">
+              <input name="confirm" type="checkbox" />
+              Delete this account and everything saved with it
+            </label>
+            <p class="form-error" id="delete-error" role="alert" hidden></p>
+            <button class="btn btn-ghost" type="submit">Delete account</button>
+          </form>
+        </section>
+      </div>
+    </main>
+    <script src="auth-config.js" defer></script>
+    <script src="auth.js?v=5" defer></script>
+    <script src="particles.js" defer></script>
+    <script src="pages.js" defer></script>
+  </body>
+</html>

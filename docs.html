@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Setup, commands, AI models and safety limits for Clip Farmer."
+    />
+    <meta name="theme-color" content="#110e0c" />
+    <title>Docs · Clip Farmer</title>
+    <noscript>
+      <style>
+        @media (max-width: 760px) {
+          .nav-toggle { display: none !important; }
+          .nav-links { display: flex !important; }
+        }
+      </style>
+    </noscript>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="tokens.css?v=1" />
+    <link rel="stylesheet" href="styles.css?v=8" />
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body class="docs">
+    <a class="skip" href="#content">Skip to content</a>
+    <header class="nav">
+      <a class="brand" href="/" aria-label="Clip Farmer, home">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="9" y="4.5" width="14" height="23" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M9 18.5h14" stroke="currentColor" stroke-width="1.5" />
+          <rect x="12" y="8" width="8" height="6.5" rx="1" fill="currentColor" />
+          <circle cx="16" cy="22.6" r="1.8" fill="currentColor" />
+        </svg>
+        <span>Clip Farmer</span>
+      </a>
+      <a class='nav-login' href='/login' id='nav-login'>Log in</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">
+        Menu
+      </button>
+      <nav id="nav-links" class="nav-links" aria-label="Page">
+        <a href="/">Home</a>
+        <a href="#setup">Setup</a>
+        <a href="#commands">Commands</a>
+        <a href="#models">Models</a>
+        <a href="#safety">Safety</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+    </header>
+
+    <main id="content">
+      <section class="doc-head">
+        <div class="wrap">
+          <h1>Docs</h1>
+          <p class="lede">Setup steps, commands, AI models and safety limits for the Clip Farmer desktop app. The home page has the short version.</p>
+          <nav class="doc-toc" aria-label="On this page">
+            <a href="#setup">Setup</a>
+            <a href="#commands">Commands</a>
+            <a href="#models">AI models</a>
+            <a href="#safety">Safety</a>
+            <a href="#layout">Frame and edit</a>
+            <a href="#hooks">Hooks</a>
+            <a href="#pipeline">Under the hood</a>
+            <a href="#screens">Screens</a>
+            <a href="#faq">More questions</a>
+          </nav>
+        </div>
+      </section>
+
+      <section class="section" id="setup" aria-labelledby="setup-title">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 class="sand-title" id="setup-title">Setup</h2>
+            <p class="section-intro">Download Clip Farmer for Windows, Mac, or Linux, unzip it, then follow these steps. Android and iOS are not in this download.</p>
+            <p class="actions">
+              <a class="btn btn-primary" href="/download/ClipFarmer-Windows.zip">Download for Windows</a>
+              <a class="btn btn-ghost" href="/download/ClipFarmer-Mac.zip">Download for Mac</a>
+              <a class="btn btn-ghost" href="/download/ClipFarmer-Linux.zip">Download for Linux</a>
+            </p>
+            <p class="cf2-note"><strong>New: version 2.1, Dec 15, 2026.</strong> Setup is faster, and Clip Farmer now tells you when a new version is ready and updates itself in one click, keeping your profiles, clips and settings. Downloaded it before Dec 15? Download it once more and unzip it into the same folder (replace the files) so your profiles stay. After that, updates come to you.</p>
+          </div>
+          <ol class="pipeline">
+            <li>
+              <span class="step-index">01</span>
+              <h3>Unzip</h3>
+              <p>Unzip the folder somewhere you can keep it. You don't need to install Python or anything else first.</p>
+            </li>
+            <li>
+              <span class="step-index">02</span>
+              <h3>Setup</h3>
+              <p>On Windows, double-click setup.bat. On Mac or Linux, run <code>chmod +x setup.sh</code> and then <code>./setup.sh</code>. It sets up a private Python, the packages and ffmpeg inside that folder (about 1 to 3 minutes the first time), and puts a Clip Farmer icon on the desktop. If Windows says "Windows protected your PC", click More info, then Run anyway.</p>
+            </li>
+            <li>
+              <span class="step-index">03</span>
+              <h3>Open it</h3>
+              <p>Open the Clip Farmer icon. On Windows that is ClipFarmerApp.bat. On Mac or Linux, run <code>./ClipFarmerApp.sh</code>. It opens in your browser on that computer. This website stays online for the browser editor and your account.</p>
+            </li>
+            <li>
+              <span class="step-index">04</span>
+              <h3>Sign up</h3>
+              <p>Sign up with a username and password. Every profile gets its own channels, clips, lessons and credits.</p>
+            </li>
+            <li>
+              <span class="step-index">05</span>
+              <h3>Optional AI</h3>
+              <p>Connect your YouTube channel in Settings to upload approved clips. For the free local AI, run setup_clipfarmer.bat on Windows or <code>./setup_clipfarmer.sh</code> on Mac and Linux. A free AI key (Gemini or Groq) works too, and gives sharper titles.</p>
+            </li>
+          </ol>
+          <p class="cf2-note" id="updates"><strong>Updates.</strong> When a new version is out, the desktop app shows "A new version of Clip Farmer is ready" when it opens (it checks this website about once a day; nothing about you is sent). Press Update now: it checks the download, backs up the old files, replaces only the program files, and keeps users, data, your .env and your clips. If anything goes wrong it puts the old version back. Press Later to be reminded tomorrow.</p>
+          <p class="cf2-note">Clip Farmer runs on your computer and uses your GPU or CPU. Nothing uploads without your approval. Memes and sound effects are copyright-safe. <a href="https://ollama.com">Ollama</a> is the free local AI.</p>
+        </div>
+      </section>
+
+      <section class="section" id="commands">
+        <div class="wrap reveal">
+          <div class="section-head">
+            <h2>Commands</h2>
+            <p class="section-intro">
+              The browser app needs no install: use Try Clip Farmer and drop a video.
+              For the full app on your computer, download the Windows, Mac, or Linux zip, unzip it, and run setup.
+              On Mac and Linux the setup files are setup.sh, ClipFarmerApp.sh, and setup_clipfarmer.sh.
+              Setup is once. After that,
+              open a chat or hand it a single prompt. Everyone who logs in
+              gets a private profile: their own YouTube channels and sign-ins,
+              their own AI keys, their own clips, and their own history. A new
+              profile starts empty and cannot see anyone else's files.
+            </p>
+          </div>
+
+          <div class="start-grid">
+            <div class="cmd-list">
+              <div class="cmd-row">
+                <div>
+                  <p class="cmd-k">Setup</p>
+                  <code>setup_clipfarmer.bat</code>
+                  <p class="cmd-d">Double-click once. It installs the Python pieces, installs Ollama, and downloads the Qwen 2.5 models, about 6.6 GB. Run it again any time. It skips what is already there.</p>
+                </div>
+                <button class="copy" type="button" data-copy>Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div>
+                  <p class="cmd-k">Chat</p>
+                  <code>clipfarmer.bat</code>
+                  <p class="cmd-d">Double-click, then keep typing prompts. If nobody is logged in, it asks you to log in or sign up. <code>exit</code> quits. Chat commands: <code>/providers</code> <code>/status</code> <code>/new</code> (a fresh chat) <code>/whoami</code> <code>/logout</code>. A login lasts 7 days, then it asks for the password again.</p>
+                </div>
+                <button class="copy" type="button" data-copy>Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div>
+                  <p class="cmd-k">Sign up</p>
+                  <code>clipfarmer.bat --signup</code>
+                  <p class="cmd-d">Makes a new profile from a username and a password, then logs you in. Put the flag after <code>clipfarmer.bat</code>.</p>
+                </div>
+                <button class="copy" type="button" data-copy>Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div>
+                  <p class="cmd-k">Log in</p>
+                  <code>clipfarmer.bat --login</code>
+                  <p class="cmd-d">Logs in. On the first login for a profile that already has channels and clips, there is no password yet: you choose one then, 8 or more characters, hidden while you type. Everything already set up keeps working.</p>
+                </div>
+                <button class="copy" type="button" data-copy>Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div>
+                  <p class="cmd-k">Log out</p>
+                  <code>clipfarmer.bat --logout</code>
+                  <p class="cmd-d">Logs out of the current profile.</p>
+                </div>
+                <button class="copy" type="button" data-copy>Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div>
+                  <p class="cmd-k">Who is in</p>
+                  <code>clipfarmer.bat --whoami</code>
+                  <p class="cmd-d">Shows who is logged in, their channels, and their folder.</p>
+                </div>
+                <button class="copy" type="button" data-copy>Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div>
+                  <p class="cmd-k">Switch profile</p>
+                  <code>clipfarmer.bat --user NAME</code>
+                  <p class="cmd-d">Uses that profile and asks for its password. A new profile's files live in <code>clipfarmer\users\NAME\</code>. It starts with no YouTube channel. Add one with <code>clipfarmer.bat --channel mychannel --auth</code> and its own Google client file at <code>users\NAME\client_secret_mychannel.json</code>. Other profiles do not get the phone tools or anyone else's keys.</p>
+                </div>
+                <button class="copy" type="button" data-copy>Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div>
+                  <p class="cmd-k">One shot</p>
+                  <code>clipfarmer.bat "make 3 NickEh30 GTA 6 villain-arc Shorts"</code>
+                  <p class="cmd-d">One prompt, then it finishes. Run this from a terminal inside the clipfarmer folder.</p>
+                </div>
+                <button class="copy" type="button" data-copy>Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div>
+                  <p class="cmd-k">Test run</p>
+                  <code>clipfarmer.bat --no-post</code>
+                  <p class="cmd-d">It can never upload or post anything. Put the flag after the batch file.</p>
+                </div>
+                <button class="copy" type="button" data-copy>Copy</button>
+              </div>
+              <div class="cmd-row">
+                <div>
+                  <p class="cmd-k">Who is ready</p>
+                  <code>clipfarmer.bat --providers</code>
+                  <p class="cmd-d">Prints which AIs are ready. A new key shows up here after you save the .env file.</p>
+                </div>
+                <button class="copy" type="button" data-copy>Copy</button>
+              </div>
+            </div>
+
+            <aside class="prompts">
+              <p class="kicker">Things you can type</p>
+              <ul>
+                <li><code>check youtube status and list 3 trending NickEh30 clips, do not post anything</code></li>
+                <li><code>make 3 NickEh30 GTA 6 villain-arc Shorts</code></li>
+                <li><code>find IShowSpeed clips from the last 24h and make 2 Shorts, don't post yet</code></li>
+                <li><code>make a horror meme Short from Kai Cenat's most viewed clip this week</code></li>
+                <li><code>show me the ready clips</code></li>
+                <li><code>post the ready NickEh30 Shorts as public</code></li>
+                <li><code>delete the clips we already posted</code></li>
+                <li><code>check if the phone is connected</code></li>
+              </ul>
+              <p class="cmd-d">Also: <code>--provider groq</code> uses one AI, <code>--channel ch2</code> picks another YouTube channel, <code>--yes</code> skips the confirm question, and <code>--max-steps 30</code> stops after that many tool steps. 30 is the default. Passwords are stored only as a salted scrypt hash, never in plain text. A forgotten password cannot be recovered: delete that profile's folder in <code>users\</code> and sign up again. If the profile already has channels and clips and you only need a new password, delete its <code>profile.json</code> and log in again. Channels, keys, and clips stay.</p>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="models">
+        <div class="wrap reveal">
+          <div class="section-head">
+            <h2>Free AI, with a fallback.</h2>
+            <p class="section-intro">
+              Out of the box, Clip Farmer thinks with Qwen 2.5 through Ollama
+              on your PC. That path is free, private, and needs no key. It is
+              slower on a machine without an AI graphics card. Add free keys
+              in a local .env file and it tries the online models in order,
+              then switches when one is busy or out of free uses. A provider
+              with no key is skipped. Most of those sites are 18+, so a parent
+              adds the key. Keys stay in that file.
+            </p>
+          </div>
+
+          <p class="order" aria-label="Fallback order">
+            <span>Gemini</span>
+            <span>Groq</span>
+            <span>OpenRouter</span>
+            <span>Cerebras</span>
+            <span>GitHub Models</span>
+            <span>Mistral</span>
+            <span>Ollama</span>
+          </p>
+
+          <div class="model-grid">
+            <article class="card">
+              <p class="card-index">01</p>
+              <h3>Gemini</h3>
+              <p class="card-tag">Free tier</p>
+              <p>First online stop when a key is present.</p>
+            </article>
+            <article class="card">
+              <p class="card-index">02</p>
+              <h3>Groq</h3>
+              <p class="card-tag">Free plan</p>
+              <p>Very fast, while the free plan still has room.</p>
+            </article>
+            <article class="card">
+              <p class="card-index">03</p>
+              <h3>OpenRouter</h3>
+              <p class="card-tag">Free models</p>
+              <p>Free models only, about 50 requests a day.</p>
+            </article>
+            <article class="card">
+              <p class="card-index">04</p>
+              <h3>Cerebras</h3>
+              <p class="card-tag">Trial credit</p>
+              <p>A small trial credit. A card is required on file.</p>
+            </article>
+            <article class="card">
+              <p class="card-index">05</p>
+              <h3>GitHub Models</h3>
+              <p class="card-tag">Free</p>
+              <p>Free, with small limits.</p>
+            </article>
+            <article class="card">
+              <p class="card-index">06</p>
+              <h3>Mistral</h3>
+              <p class="card-tag">Optional</p>
+              <p>May need billing turned on.</p>
+            </article>
+            <article class="card card-default">
+              <p class="card-index">07</p>
+              <h3>Ollama</h3>
+              <p class="card-tag">On this PC</p>
+              <p>Qwen 2.5. No key. The default with nothing else set, and the last fallback.</p>
+            </article>
+          </div>
+          <div class="model-note">
+            <p>The order lives in providers.json. Move a name up to try it sooner.</p>
+            <p>
+              <a href="#commands"><code>clipfarmer.bat --providers</code></a>
+              prints which ones are ready.
+              <code>--provider groq</code>
+              uses a single model: ollama, gemini, groq, openrouter, cerebras, github, or mistral.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="safety">
+        <div class="wrap reveal">
+          <div class="section-head">
+            <h2>It asks before it posts.</h2>
+            <p class="section-intro">
+              YouTube Shorts and a connected phone are the destinations. A run
+              stays inside Clip Farmer's tools, under a daily cap, and it
+              keeps a record of what it already uploaded.
+            </p>
+          </div>
+          <div class="safety-list">
+            <article>
+              <h3>Confirm</h3>
+              <p>Before any YouTube upload or phone post, you see the title, the description, and the file. It asks Post? y/n. Nothing goes live until you type y. The <code>--yes</code> flag skips the question. Leave it off unless you mean to.</p>
+            </article>
+            <article>
+              <h3>Daily cap</h3>
+              <p>Three YouTube uploads a day, per channel.</p>
+            </article>
+            <article>
+              <h3>Quota</h3>
+              <p>One upload spends 1,600 of 10,000 YouTube units a day. The counter resets around 1:30 PM IST.</p>
+            </article>
+            <article>
+              <h3>No duplicates</h3>
+              <p>The same moment is never posted twice.</p>
+            </article>
+            <article>
+              <h3>Credit</h3>
+              <p>The original streamer is credited, with a link, on every post.</p>
+            </article>
+            <article>
+              <h3>Silent edit</h3>
+              <p>The timeline stays silent. Audio is the stream itself, so copyrighted music stays out of the Short.</p>
+            </article>
+            <article>
+              <h3>Closed tools</h3>
+              <p>The model can use only Clip Farmer's own tools. It cannot run other programs or open other files. Instagram is out of reach.</p>
+            </article>
+            <article>
+              <h3>Test run</h3>
+              <p><code>--no-post</code> can never upload or post anything. Use it when you want the edit without the upload.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-frame" id="layout">
+        <div class="wrap reveal">
+          <div class="section-head">
+            <h2>Gameplay on top. Facecam below.</h2>
+            <p class="section-intro">
+              Every Short is a vertical split. OpenCV looks for the streamer's
+              face and seats it in the lower panel. If no face is found, that
+              panel falls back to a blurred fill so the frame still holds.
+            </p>
+          </div>
+
+          <div class="layout-stage">
+            <article class="callout callout-game">
+              <p class="kicker">Top</p>
+              <h3>Gameplay</h3>
+              <p>The stream fills the upper panel, edge to edge.</p>
+            </article>
+
+            <div class="phone-col">
+              <div class="phone is-villain" id="phone">
+                <div class="phone-screen">
+                  <div class="statusbar" aria-hidden="true"><span class="cam"></span></div>
+                  <div class="panel panel-game">
+                    <span class="panel-tag">Gameplay</span>
+                    <div class="skyline" aria-hidden="true">
+                      <span style="--h: 42%"></span>
+                      <span style="--h: 68%"></span>
+                      <span style="--h: 50%"></span>
+                      <span style="--h: 86%"></span>
+                      <span style="--h: 58%"></span>
+                      <span style="--h: 74%"></span>
+                      <span style="--h: 46%"></span>
+                      <span style="--h: 63%"></span>
+                    </div>
+                    <p class="grade-caption">Villain arc</p>
+                    <span class="flash" aria-hidden="true"></span>
+                  </div>
+                  <div class="panel panel-face">
+                    <span class="panel-tag tag-face">Facecam</span>
+                    <span class="panel-tag tag-blur">Blurred fill</span>
+                    <div class="brackets" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+                    <div class="person" aria-hidden="true">
+                      <div class="head"></div>
+                      <div class="body"></div>
+                    </div>
+                    <div class="blur-fill" aria-hidden="true">
+                      <div class="skyline">
+                        <span style="--h: 42%"></span>
+                        <span style="--h: 68%"></span>
+                        <span style="--h: 50%"></span>
+                        <span style="--h: 86%"></span>
+                        <span style="--h: 58%"></span>
+                        <span style="--h: 74%"></span>
+                        <span style="--h: 46%"></span>
+                        <span style="--h: 63%"></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <p class="phone-caption">9:16 Short</p>
+            </div>
+
+            <article class="callout callout-face">
+              <p class="kicker">Bottom</p>
+              <h3>Facecam</h3>
+              <p>OpenCV locks the face. A blurred fill covers the panel when detection misses.</p>
+            </article>
+          </div>
+
+          <div class="layout-controls">
+            <div class="seg" role="group" aria-label="Grade">
+              <button type="button" data-look="plain" aria-pressed="false">Plain</button>
+              <button type="button" data-look="villain" aria-pressed="true">Villain-arc</button>
+            </div>
+            <div class="seg" role="group" aria-label="Bottom panel">
+              <button type="button" data-frame="face" aria-pressed="true">Face detected</button>
+              <button type="button" data-frame="blur" aria-pressed="false">Blurred fill</button>
+            </div>
+            <p class="visually-hidden" id="layout-status" aria-live="polite"></p>
+          </div>
+
+          <ul class="chips is-on" id="grade-chips">
+            <li>Dark red grade</li>
+            <li>Punch-in zoom</li>
+            <li>Shake</li>
+            <li>Flash</li>
+            <li>Bold captions</li>
+            <li>Silent cut</li>
+          </ul>
+          <p class="chip-note">Villain-arc and horror-meme share this grade. The edit adds captions and leaves the soundtrack out.</p>
+        </div>
+      </section>
+
+      <section class="section" id="hooks">
+        <div class="wrap reveal">
+          <div class="section-head">
+            <h2>People stay for the first second.</h2>
+            <p class="section-intro">A Short is decided before the second sentence. Clip Farmer writes the hook, seats the reaction under the play, and keeps the meme off the opening line.</p>
+          </div>
+          <p class="hook-label" id="hook-label">Example hooks</p>
+          <ul class="hook-list" aria-labelledby="hook-label">
+            <li>He forgot the joke</li>
+            <li>No way he hit that</li>
+            <li>Wait for the silence</li>
+            <li>Villain arc</li>
+            <li>Say that again</li>
+            <li>The crowd lost it</li>
+            <li>Step two</li>
+            <li>Full frame</li>
+            <li>Rewind that</li>
+            <li>Facecam saw it first</li>
+            <li>One more try</li>
+            <li>The joke landed late</li>
+            <li>Zoom on the score</li>
+            <li>Host, then guest</li>
+            <li>No facecam</li>
+            <li>Blurred fill</li>
+            <li>Hook in one second</li>
+            <li>Dead air, cut</li>
+            <li>Meme after the hook</li>
+            <li>Your y, then it posts</li>
+          </ul>
+          <div class="attention-layout">
+            <div class="caption-stage">
+              <p class="caption-kicker">On the Short</p>
+              <p class="caption-word" id="caption-word">He forgot</p>
+              <p class="caption-sub" id="caption-sub">The joke lands late. The facecam sells the pause.</p>
+            </div>
+            <ol class="beat-list">
+              <li><span>0s</span><p><strong>Hook</strong> The first words are a claim, not a hello.</p></li>
+              <li><span>0.8s</span><p><strong>Play</strong> Gameplay, the screen, or the sport fills the top.</p></li>
+              <li><span>1.4s</span><p><strong>Face</strong> The reaction sits below, or the person fills the frame.</p></li>
+              <li><span>4.0s</span><p><strong>Meme</strong> A sting or sticker only if that moment earned it.</p></li>
+              <li><span>8.0s</span><p><strong>Line</strong> The caption hits the punchline, a few words at a time.</p></li>
+              <li><span>End</span><p><strong>Your y</strong> It can be loud. It still waits before it posts.</p></li>
+            </ol>
+          </div>
+          <div class="moment-grid">
+            <article class="moment">
+              <p class="moment-tag">Stream</p>
+              <h3>Villain arc</h3>
+              <p>Dark grade, a punch-in, and a hook that sounds like a threat. The face stays in the lower half.</p>
+            </article>
+            <article class="moment">
+              <p class="moment-tag">Podcast</p>
+              <h3>Whoever just spoke</h3>
+              <p>It jumps to the host or the guest on the voice. The argument is the clip.</p>
+            </article>
+            <article class="moment">
+              <p class="moment-tag">Gaming</p>
+              <h3>No facecam</h3>
+              <p>The match fills the Short. Captions carry it. Nothing sits on the opening frame.</p>
+            </article>
+            <article class="moment">
+              <p class="moment-tag">IRL</p>
+              <h3>The person is the set</h3>
+              <p>Full frame on the walk, the shout, the turn. The street stays in the background.</p>
+            </article>
+            <article class="moment">
+              <p class="moment-tag">Sports</p>
+              <h3>Zoom on the score</h3>
+              <p>The play is on top. The reaction is underneath. The zoom waits for the moment that matters.</p>
+            </article>
+            <article class="moment">
+              <p class="moment-tag">Tutorial</p>
+              <h3>Step two, not the intro</h3>
+              <p>The screen shows the move. The teacher stays below. One step, then the next.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="pipeline">
+        <div class="wrap reveal">
+          <div class="section-head">
+            <h2>Under the hood: seven steps</h2>
+            <p class="section-intro">
+              Seven steps, one sentence. Clip Farmer runs its own tools for
+              each step, then stops and shows you the post before anything
+              goes live.
+            </p>
+          </div>
+          <ol class="pipeline">
+            <li>
+              <span class="step-index">01</span>
+              <h3>Find</h3>
+              <p>Twitch most-viewed and YouTube. It looks up the streamer and the game you named.</p>
+            </li>
+            <li>
+              <span class="step-index">02</span>
+              <h3>Clip</h3>
+              <p>Downloads the clips and builds a 9:16 frame. Gameplay on top, facecam below.</p>
+            </li>
+            <li>
+              <span class="step-index">03</span>
+              <h3>Edit</h3>
+              <p>Villain-arc or horror-meme, when you ask. Dark red grade, punch-in zoom, shake, flash, bold captions. The cut stays silent.</p>
+            </li>
+            <li>
+              <span class="step-index">04</span>
+              <h3>Write</h3>
+              <p>faster-whisper transcribes the audio. Then a hook title, a description, hashtags, and a credit link.</p>
+            </li>
+            <li>
+              <span class="step-index">05</span>
+              <h3>Confirm</h3>
+              <p>You see the title, the description, and the file. It asks Post? y/n. The upload waits for y.</p>
+            </li>
+            <li>
+              <span class="step-index">06</span>
+              <h3>Post</h3>
+              <p>YouTube Shorts through the official YouTube Data API. A phone post goes through Appium on a connected Android phone.</p>
+            </li>
+            <li>
+              <span class="step-index">07</span>
+              <h3>Clean up</h3>
+              <p>Local files in the ready folder are deleted after posting, when you ask Clip Farmer to clear them.</p>
+            </li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="section" id="screens">
+        <div class="wrap">
+          <figure class="cf2-frame cf2-frame-flat">
+            <img loading="lazy" decoding="async" src="screens/04_queue_dark.webp" width="1200" height="750" alt="The Clip Queue on a desktop, where you preview and approve clips" />
+          </figure>
+        </div>
+      </section>
+
+      <section class="section" id="faq">
+        <div class="wrap reveal">
+          <div class="section-head">
+            <h2>More questions</h2>
+          </div>
+          <div class="faq">
+            <div class="faq-item open">
+              <h3>
+                <button type="button" aria-expanded="true" aria-controls="faq-1" id="faq-q1">
+                  Does it post on its own?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-1" role="region" aria-labelledby="faq-q1">
+                <div class="faq-a-inner">
+                  <p>Before any YouTube upload or phone post, Clip Farmer shows the title, the description, and the file, then asks Post? y/n. Nothing goes live until you type y. <code>--yes</code> skips that question. <code>--no-post</code> can never upload.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-3" id="faq-q3">
+                  Which models does it use?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-3" role="region" aria-labelledby="faq-q3">
+                <div class="faq-a-inner">
+                  <p>Qwen 2.5 through Ollama on your PC, with no key. With free keys in .env, the order is Gemini, Groq, OpenRouter, Cerebras, GitHub Models, Mistral, then Ollama. A missing key is skipped. When a provider is busy or out of free uses, Clip Farmer switches to the next one. Change the order in providers.json. <code>clipfarmer.bat --providers</code> shows what is ready.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-5" id="faq-q5">
+                  What keeps a run from over-posting?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-5" role="region" aria-labelledby="faq-q5">
+                <div class="faq-a-inner">
+                  <p>Three YouTube uploads a day, per channel. Each upload spends 1,600 of 10,000 quota units. The quota resets around 1:30 PM IST. The same moment is never posted twice. The model can use only Clip Farmer's tools. It cannot run other programs or open other files.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-6" id="faq-q6">
+                  Where do the files live?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-6" role="region" aria-labelledby="faq-q6">
+                <div class="faq-a-inner">
+                  <p>Start in <code>uploader\clipfarmer</code>. Finished Shorts go to <code>uploader\clipper_data\ready</code>, and they are deleted after posting when you ask Clip Farmer to clean up. The log and the upload list live in <code>data\</code>. Channels live in channels.json. Keys live only in the local .env file.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-7" id="faq-q7">
+                  Can it upload to a second YouTube channel?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-7" role="region" aria-labelledby="faq-q7">
+                <div class="faq-a-inner">
+                  <p>Yes. Each channel needs its own Google app file. Put it in the uploader folder as <code>client_secret_ch2.json</code>, then sign that channel in with <code>clipfarmer.bat --channel ch2 --auth</code>. The browser opens for the approval. After that, <code>clipfarmer.bat --channel ch2</code> uses it. Make different clips for each channel. YouTube can flag channels that post the same clips.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-9" id="faq-q9">
+                  How do I log in or make a profile?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-9" role="region" aria-labelledby="faq-q9">
+                <div class="faq-a-inner">
+                  <p><code>clipfarmer.bat --signup</code> makes a profile and logs you in. <code>--login</code> logs in. <code>--logout</code> logs out. <code>--whoami</code> shows who is logged in, their channels, and their folder. <code>--user NAME</code> switches to that profile and asks for its password. On the first login for a profile that already has channels and clips, there is no password yet. You choose one then, 8 or more characters, hidden while you type, and everything already set up keeps working. In chat, <code>/whoami</code> and <code>/logout</code> do the same jobs. <code>/new</code> starts a fresh chat.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-10" id="faq-q10">
+                  Where does a new profile keep its files?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-10" role="region" aria-labelledby="faq-q10">
+                <div class="faq-a-inner">
+                  <p>In <code>clipfarmer\users\NAME\</code>. It starts with no YouTube channel. Add one with <code>clipfarmer.bat --channel mychannel --auth</code>, and save that profile's own Google client file as <code>users\NAME\client_secret_mychannel.json</code>. Other profiles do not get the phone tools or anyone else's keys. Passwords are stored only as a salted scrypt hash, never in plain text. A forgotten password cannot be recovered: delete that profile's folder in <code>users\</code> and sign up again. If the profile already has channels and clips and you only need a new password, delete its <code>profile.json</code> and log in again. Channels, keys, and clips are not touched.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <a class="brand" href="/" aria-label="Clip Farmer, home">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="9" y="4.5" width="14" height="23" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M9 18.5h14" stroke="currentColor" stroke-width="1.5" />
+          <rect x="12" y="8" width="8" height="6.5" rx="1" fill="currentColor" />
+          <circle cx="16" cy="22.6" r="1.8" fill="currentColor" />
+        </svg>
+          <span>Clip Farmer</span>
+        </a>
+        <nav class="footer-links" aria-label="Footer"><a href="/">Home</a> <a href="/#download">Download</a> <a href="/login">Log in</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></nav>
+        <p class="footer-credit">Made by the team</p>
+        <p class="footer-note">An explainer for the personal agent. The agent runs on your PC.</p>
+      </div>
+    </footer>
+
+    <script src="auth-config.js" defer></script>
+    <script src="auth.js?v=5" defer></script>
+    <script src="scroll.js?v=2" defer></script>
+    <script src="main.js?v=7" defer></script>
+  </body>
+</html>

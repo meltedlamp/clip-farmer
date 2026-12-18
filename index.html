@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      name="description"
+      content="Clip Farmer finds streamer clips, cuts a 9:16 Short, and posts only after you confirm."
+    />
+    <meta name="theme-color" content="#110e0c" />
+    <title>Clip Farmer</title>
+    <noscript>
+      <style>
+        @media (max-width: 760px) {
+          .nav-toggle { display: none !important; }
+          .nav-links { display: flex !important; }
+        }
+      </style>
+    </noscript>
+    <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="tokens.css?v=1" />
+    <link rel="stylesheet" href="styles.css?v=8" />
+    <script>
+      document.documentElement.classList.add("js");
+    </script>
+  </head>
+  <body>
+    <a class="skip" href="#content">Skip to content</a>
+    <button class="sound-toggle" id="sound-toggle" type="button" aria-pressed="false">Sound off</button>
+
+    <header class="nav">
+      <a class="brand" href="#top" aria-label="Clip Farmer, home">
+        <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="9" y="4.5" width="14" height="23" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M9 18.5h14" stroke="currentColor" stroke-width="1.5" />
+          <rect x="12" y="8" width="8" height="6.5" rx="1" fill="currentColor" />
+          <circle cx="16" cy="22.6" r="1.8" fill="currentColor" />
+        </svg>
+        <span>Clip Farmer</span>
+      </a>
+      <a class='nav-login' href='/login' id='nav-login'>Log in</a>
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav-links">
+        Menu
+      </button>
+      <nav id="nav-links" class="nav-links" aria-label="Page">
+        <a href="#features">What it does</a>
+        <a href="#how">How it works</a>
+        <a href="#clips">Clips</a>
+        <a href="#download">Download</a>
+        <a href="#faq">FAQ</a>
+        <a href="/docs">Docs</a>
+      </nav>
+    </header>
+
+    <main id="content">
+      <section class="hero" id="top">
+        <div class="hero-glow" data-parallax="36" aria-hidden="true"></div>
+        <div class="hero-grid-bg" aria-hidden="true"></div>
+        <div class="hero-floor" aria-hidden="true"></div>
+        <canvas id="hero-particles" class="hero-particles" aria-hidden="true"></canvas>
+        <div class="wrap">
+          <div class="hero-grid">
+            <div class="hero-copy">
+              <h1>One prompt.<br />The whole Short.</h1>
+              <p class="lede">
+                You type what you want. Clip Farmer finds the trending clips,
+                cuts a 9:16 with gameplay on top and the facecam below, writes
+                the hook, and posts after you type y.
+              </p>
+              <div class="actions">
+                <a class='btn btn-primary' href='/app'>Try Clip Farmer</a>
+                <a class="btn btn-ghost" href="#download">Download the desktop app</a>
+              </div>
+              <ul class="home-trust" aria-label="Free browser trial">
+                <li>Free in your browser</li>
+                <li>No signup</li>
+                <li>No watermark</li>
+                <li>Your video stays on your device</li>
+              </ul>
+              <p class="prompt-chip">
+                <span aria-hidden="true">&gt;</span>
+                make 3 NickEh30 GTA 6 villain-arc Shorts
+              </p>
+              <p class="byline">Clip Farmer</p>
+            </div>
+
+            <div class="hero-stage">
+              <div class="phone-tilt" id="phone-tilt">
+                <div class="phone-spin">
+                  <div class="phone phone-hero" id="hero-phone" aria-hidden="true">
+                    <div class="phone-screen">
+                      <div class="statusbar"><span class="cam"></span></div>
+                      <div class="shot-track">
+                        <article class="shot is-on is-villain">
+                          <div class="panel panel-game">
+                            <span class="panel-tag">Gameplay</span>
+                            <div class="skyline"><span style="--h:42%"></span><span style="--h:70%"></span><span style="--h:52%"></span><span style="--h:84%"></span><span style="--h:60%"></span><span style="--h:74%"></span><span style="--h:48%"></span></div>
+                            <p class="grade-caption">Villain arc</p>
+                            <p class="edit-state" id="edit-state">Find</p>
+                            <span class="flash"></span>
+                          </div>
+                          <div class="panel panel-face">
+                            <span class="panel-tag">Facecam</span>
+                            <div class="brackets"><i></i><i></i><i></i><i></i></div>
+                            <div class="person"><div class="head"></div><div class="body"></div></div>
+                          </div>
+                        </article>
+                        <article class="shot is-horror">
+                          <div class="panel panel-game">
+                            <span class="panel-tag">Gameplay</span>
+                            <div class="skyline"><span style="--h:28%"></span><span style="--h:64%"></span><span style="--h:40%"></span><span style="--h:90%"></span><span style="--h:36%"></span><span style="--h:72%"></span><span style="--h:22%"></span></div>
+                            <p class="grade-caption">Horror</p>
+                            <span class="flash"></span>
+                          </div>
+                          <div class="panel panel-face">
+                            <span class="panel-tag">Facecam</span>
+                            <div class="brackets"><i></i><i></i><i></i><i></i></div>
+                            <div class="person"><div class="head"></div><div class="body"></div></div>
+                          </div>
+                        </article>
+                        <article class="shot is-podcast">
+                          <div class="panel panel-face">
+                            <span class="panel-tag">Host</span>
+                            <div class="person"><div class="head"></div><div class="body"></div></div>
+                          </div>
+                          <div class="panel panel-face">
+                            <span class="panel-tag">Guest</span>
+                            <div class="person person-b"><div class="head"></div><div class="body"></div></div>
+                            <p class="grade-caption">Speakers</p>
+                          </div>
+                        </article>
+                        <article class="shot is-gameonly">
+                          <div class="panel panel-game">
+                            <span class="panel-tag">Gameplay</span>
+                            <div class="skyline"><span style="--h:48%"></span><span style="--h:76%"></span><span style="--h:58%"></span><span style="--h:88%"></span><span style="--h:64%"></span><span style="--h:80%"></span><span style="--h:44%"></span></div>
+                            <p class="grade-caption">No facecam</p>
+                          </div>
+                        </article>
+                        <article class="shot is-irl">
+                          <div class="panel panel-face">
+                            <span class="panel-tag">Facecam</span>
+                            <div class="person person-lg"><div class="head"></div><div class="body"></div></div>
+                            <p class="grade-caption">IRL</p>
+                          </div>
+                        </article>
+                        <article class="shot is-sports">
+                          <div class="panel panel-game">
+                            <span class="panel-tag">Play</span>
+                            <div class="field"></div>
+                            <p class="grade-caption">Highlight</p>
+                          </div>
+                          <div class="panel panel-face">
+                            <span class="panel-tag">Reaction</span>
+                            <div class="brackets"><i></i><i></i><i></i><i></i></div>
+                            <div class="person"><div class="head"></div><div class="body"></div></div>
+                          </div>
+                        </article>
+                        <article class="shot is-tutorial">
+                          <div class="panel panel-game">
+                            <span class="panel-tag">Screen</span>
+                            <ol class="steps-ui"><li>Open the menu</li><li class="is-now">Place the block</li><li>Save the world</li></ol>
+                            <p class="grade-caption">Step 2</p>
+                          </div>
+                          <div class="panel panel-face">
+                            <span class="panel-tag">Teacher</span>
+                            <div class="person"><div class="head"></div><div class="body"></div></div>
+                          </div>
+                        </article>
+                        <article class="shot is-blur">
+                          <div class="panel panel-game">
+                            <span class="panel-tag">Gameplay</span>
+                            <div class="skyline"><span style="--h:42%"></span><span style="--h:70%"></span><span style="--h:52%"></span><span style="--h:84%"></span><span style="--h:60%"></span><span style="--h:74%"></span><span style="--h:48%"></span></div>
+                            <p class="grade-caption">Missed</p>
+                          </div>
+                          <div class="panel panel-face">
+                            <span class="panel-tag">Blurred fill</span>
+                            <div class="blur-fill"><div class="skyline"><span style="--h:42%"></span><span style="--h:70%"></span><span style="--h:52%"></span><span style="--h:84%"></span><span style="--h:60%"></span><span style="--h:74%"></span><span style="--h:48%"></span></div></div>
+                          </div>
+                        </article>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="phone-shadow"></div>
+                  <p class="phone-show-label" id="phone-show-label">Villain-arc</p>
+                </div>
+              </div>
+            </div>
+
+            <figure class="terminal" id="run" aria-label="Sample Clip Farmer session">
+              <figcaption class="terminal-bar">
+                <span class="dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="terminal-title">sample session</span>
+                <span class="terminal-meta">Villain-arc</span>
+              </figcaption>
+              <div class="terminal-body" id="sample-sessions">
+                <div class="sample is-on" data-name="Villain-arc">
+                  <p class="t-cmd"><span class="prompt" aria-hidden="true">&gt;</span> <span class="typed">make 3 NickEh30 GTA 6 villain-arc Shorts</span><span class="caret" aria-hidden="true"></span></p>
+                  <div class="t-line"><span class="k">find</span><span class="v">Twitch most-viewed, YouTube<span class="sub">3 clips, NickEh30, GTA 6</span></span></div>
+                  <div class="t-line"><span class="k">clip</span><span class="v">Download, 9:16 render<span class="sub">Gameplay on top, facecam below, face detected</span></span></div>
+                  <div class="t-line"><span class="k">edit</span><span class="v">Villain-arc<span class="sub">Dark red grade, punch-in, shake, flash, captions</span></span></div>
+                  <div class="t-line"><span class="k">write</span><span class="v">faster-whisper<span class="sub">Hook title, description, hashtags, credit link</span></span></div>
+                  <div class="t-line"><span class="k">confirm</span><span class="v">Post? y/n<span class="sub">y</span></span></div>
+                  <div class="t-line"><span class="k">post</span><span class="v">YouTube Data API, Shorts<span class="sub">Your channel</span></span></div>
+                  <div class="t-line"><span class="k">clean</span><span class="v">Local files deleted<span class="sub">After posting, when you ask</span></span></div>
+                  <p class="t-done"><span class="dot" aria-hidden="true"></span> 3 Shorts posted</p>
+                </div>
+                <div class="sample" data-name="Horror-meme">
+                  <p class="t-cmd"><span class="prompt" aria-hidden="true">&gt;</span> <span class="typed">cut a horror-meme Short from this stream</span><span class="caret" aria-hidden="true"></span></p>
+                  <div class="t-line"><span class="k">find</span><span class="v">The VOD moment you named<span class="sub">One clip, the jump scare</span></span></div>
+                  <div class="t-line"><span class="k">clip</span><span class="v">Download, 9:16 render<span class="sub">Gameplay on top, facecam below</span></span></div>
+                  <div class="t-line"><span class="k">edit</span><span class="v">Horror-meme<span class="sub">Dark grade, sting, captions, silent cut</span></span></div>
+                  <div class="t-line"><span class="k">write</span><span class="v">faster-whisper<span class="sub">Hook title, description, hashtags</span></span></div>
+                  <div class="t-line"><span class="k">confirm</span><span class="v">Post? y/n<span class="sub">waiting</span></span></div>
+                  <div class="t-line"><span class="k">post</span><span class="v">Held<span class="sub">Nothing goes up until you approve</span></span></div>
+                  <div class="t-line"><span class="k">clean</span><span class="v">Left on this PC<span class="sub">You decide when it is deleted</span></span></div>
+                  <p class="t-done"><span class="dot" aria-hidden="true"></span> 1 Short ready</p>
+                </div>
+                <div class="sample" data-name="Podcast">
+                  <p class="t-cmd"><span class="prompt" aria-hidden="true">&gt;</span> <span class="typed">make 2 podcast Shorts and switch the speakers</span><span class="caret" aria-hidden="true"></span></p>
+                  <div class="t-line"><span class="k">find</span><span class="v">The episode you pasted<span class="sub">Two speakers</span></span></div>
+                  <div class="t-line"><span class="k">clip</span><span class="v">Speaker layout<span class="sub">Host on top, guest below</span></span></div>
+                  <div class="t-line"><span class="k">edit</span><span class="v">Swap on the voice<span class="sub">It jumps to whoever is talking</span></span></div>
+                  <div class="t-line"><span class="k">write</span><span class="v">faster-whisper<span class="sub">Hook, description, hashtags</span></span></div>
+                  <div class="t-line"><span class="k">confirm</span><span class="v">Post? y/n<span class="sub">waiting</span></span></div>
+                  <div class="t-line"><span class="k">post</span><span class="v">Held<span class="sub">You approve before it uploads</span></span></div>
+                  <div class="t-line"><span class="k">clean</span><span class="v">Left on this PC<span class="sub">You decide</span></span></div>
+                  <p class="t-done"><span class="dot" aria-hidden="true"></span> 2 Shorts ready</p>
+                </div>
+                <div class="sample" data-name="Gaming">
+                  <p class="t-cmd"><span class="prompt" aria-hidden="true">&gt;</span> <span class="typed">make a gaming Short with no facecam</span><span class="caret" aria-hidden="true"></span></p>
+                  <div class="t-line"><span class="k">find</span><span class="v">The match you named<span class="sub">Gameplay only</span></span></div>
+                  <div class="t-line"><span class="k">clip</span><span class="v">Full gameplay<span class="sub">No facecam in this layout</span></span></div>
+                  <div class="t-line"><span class="k">edit</span><span class="v">Plain grade<span class="sub">Captions, no meme on the hook</span></span></div>
+                  <div class="t-line"><span class="k">write</span><span class="v">faster-whisper<span class="sub">Hook title, description, hashtags</span></span></div>
+                  <div class="t-line"><span class="k">confirm</span><span class="v">Post? y/n<span class="sub">waiting</span></span></div>
+                  <div class="t-line"><span class="k">post</span><span class="v">Held<span class="sub">You approve before it uploads</span></span></div>
+                  <div class="t-line"><span class="k">clean</span><span class="v">Left on this PC<span class="sub">You decide</span></span></div>
+                  <p class="t-done"><span class="dot" aria-hidden="true"></span> 1 Short ready</p>
+                </div>
+                <div class="sample" data-name="IRL">
+                  <p class="t-cmd"><span class="prompt" aria-hidden="true">&gt;</span> <span class="typed">clip the IRL walk and keep the person full frame</span><span class="caret" aria-hidden="true"></span></p>
+                  <div class="t-line"><span class="k">find</span><span class="v">The walk you named<span class="sub">Person in frame</span></span></div>
+                  <div class="t-line"><span class="k">clip</span><span class="v">IRL layout<span class="sub">The person fills the Short</span></span></div>
+                  <div class="t-line"><span class="k">edit</span><span class="v">Plain<span class="sub">Hook in the first second</span></span></div>
+                  <div class="t-line"><span class="k">write</span><span class="v">faster-whisper<span class="sub">Hook title, description, hashtags</span></span></div>
+                  <div class="t-line"><span class="k">confirm</span><span class="v">Post? y/n<span class="sub">waiting</span></span></div>
+                  <div class="t-line"><span class="k">post</span><span class="v">Held<span class="sub">You approve before it uploads</span></span></div>
+                  <div class="t-line"><span class="k">clean</span><span class="v">Left on this PC<span class="sub">You decide</span></span></div>
+                  <p class="t-done"><span class="dot" aria-hidden="true"></span> 1 Short ready</p>
+                </div>
+                <div class="sample" data-name="Sports">
+                  <p class="t-cmd"><span class="prompt" aria-hidden="true">&gt;</span> <span class="typed">find the sports highlight and cut 15 seconds</span><span class="caret" aria-hidden="true"></span></p>
+                  <div class="t-line"><span class="k">find</span><span class="v">The play you named<span class="sub">15 seconds</span></span></div>
+                  <div class="t-line"><span class="k">clip</span><span class="v">Sports split<span class="sub">The play on top, the reaction below</span></span></div>
+                  <div class="t-line"><span class="k">edit</span><span class="v">Punch-in<span class="sub">Zoom when the score changes</span></span></div>
+                  <div class="t-line"><span class="k">write</span><span class="v">faster-whisper<span class="sub">Hook title, description, hashtags</span></span></div>
+                  <div class="t-line"><span class="k">confirm</span><span class="v">Post? y/n<span class="sub">waiting</span></span></div>
+                  <div class="t-line"><span class="k">post</span><span class="v">Held<span class="sub">You approve before it uploads</span></span></div>
+                  <div class="t-line"><span class="k">clean</span><span class="v">Left on this PC<span class="sub">You decide</span></span></div>
+                  <p class="t-done"><span class="dot" aria-hidden="true"></span> 1 Short ready</p>
+                </div>
+                <div class="sample" data-name="Tutorial">
+                  <p class="t-cmd"><span class="prompt" aria-hidden="true">&gt;</span> <span class="typed">turn this tutorial into a Short with the steps</span><span class="caret" aria-hidden="true"></span></p>
+                  <div class="t-line"><span class="k">find</span><span class="v">The lesson you pasted<span class="sub">The steps</span></span></div>
+                  <div class="t-line"><span class="k">clip</span><span class="v">Tutorial layout<span class="sub">The screen on top, the teacher below</span></span></div>
+                  <div class="t-line"><span class="k">edit</span><span class="v">Step captions<span class="sub">One step at a time</span></span></div>
+                  <div class="t-line"><span class="k">write</span><span class="v">faster-whisper<span class="sub">Hook title, description, hashtags</span></span></div>
+                  <div class="t-line"><span class="k">confirm</span><span class="v">Post? y/n<span class="sub">waiting</span></span></div>
+                  <div class="t-line"><span class="k">post</span><span class="v">Held<span class="sub">You approve before it uploads</span></span></div>
+                  <div class="t-line"><span class="k">clean</span><span class="v">Left on this PC<span class="sub">You decide</span></span></div>
+                  <p class="t-done"><span class="dot" aria-hidden="true"></span> 1 Short ready</p>
+                </div>
+                <div class="sample" data-name="Blurred fill">
+                  <p class="t-cmd"><span class="prompt" aria-hidden="true">&gt;</span> <span class="typed">clip this VOD even if the face is hard to see</span><span class="caret" aria-hidden="true"></span></p>
+                  <div class="t-line"><span class="k">find</span><span class="v">The VOD you pasted<span class="sub">Face is hard to see</span></span></div>
+                  <div class="t-line"><span class="k">clip</span><span class="v">9:16 render<span class="sub">Face missed, blurred fill below</span></span></div>
+                  <div class="t-line"><span class="k">edit</span><span class="v">Plain grade<span class="sub">The frame still holds</span></span></div>
+                  <div class="t-line"><span class="k">write</span><span class="v">faster-whisper<span class="sub">Hook title, description, hashtags</span></span></div>
+                  <div class="t-line"><span class="k">confirm</span><span class="v">Post? y/n<span class="sub">waiting</span></span></div>
+                  <div class="t-line"><span class="k">post</span><span class="v">Held<span class="sub">You approve before it uploads</span></span></div>
+                  <div class="t-line"><span class="k">clean</span><span class="v">Left on this PC<span class="sub">You decide</span></span></div>
+                  <p class="t-done"><span class="dot" aria-hidden="true"></span> 1 Short ready</p>
+                </div>
+              </div>
+              <div class="sample-controls">
+                <button class="sample-btn" type="button" id="sample-prev">Previous</button>
+                <p class="sample-count" id="sample-count" aria-live="polite">1 / 8</p>
+                <div class="sample-dots" id="sample-dots">
+                  <button class="sample-dot is-on" type="button" data-sample="0" aria-label="Villain-arc"></button>
+                  <button class="sample-dot" type="button" data-sample="1" aria-label="Horror-meme"></button>
+                  <button class="sample-dot" type="button" data-sample="2" aria-label="Podcast"></button>
+                  <button class="sample-dot" type="button" data-sample="3" aria-label="Gaming"></button>
+                  <button class="sample-dot" type="button" data-sample="4" aria-label="IRL"></button>
+                  <button class="sample-dot" type="button" data-sample="5" aria-label="Sports"></button>
+                  <button class="sample-dot" type="button" data-sample="6" aria-label="Tutorial"></button>
+                  <button class="sample-dot" type="button" data-sample="7" aria-label="Blurred fill"></button>
+                </div>
+                <button class="sample-btn" type="button" id="sample-next">Next</button>
+              </div>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="features" aria-labelledby="features-title">
+        <div class="wrap">
+          <div class="cf2-intro">
+          <div>
+            <h2 class="sand-title" id="features-title">Just tell it what you want. It handles the clipping.</h2>
+            <p class="section-intro">Paste a link, drop a video or name a streamer. Clip Farmer finds the best moments, edits them into Shorts and lines them up for you. Nothing goes online until you press Approve.</p>
+            <div class="actions">
+              <a class="btn btn-primary" href="/app">Try it in your browser</a>
+              <a class="btn btn-ghost" href="#how">See how it works</a>
+            </div>
+            <p class="cf2-note">Prefer the desktop app? It is a zip for Windows, Mac or Linux, in <a href="#download">Download</a>. Android and iOS come later.</p>
+            <p class="cf2-note">It already knows 230+ streamers worldwide, across 28 countries and 17 languages. Name one it doesn't know and it looks them up live. It also checks what's trending before it picks your moments.</p>
+          </div>
+          <figure class="cf2-frame">
+            <img loading="lazy" decoding="async" src="screens/03b_chat_clipcards_dark.webp" width="1200" height="750" alt="Finished clip cards in the Clip Farmer chat, with Approve, Edit and Reject" />
+          </figure>
+        </div>
+          <div class="next-grid cf2-grid">
+            <article class="next-card">
+              <img loading="lazy" decoding="async" src="screens/02_newchat_dark.webp" width="1200" height="750" alt="Empty Clip Farmer chat with suggestion chips" />
+              <p class="card-index">01</p>
+              <h3>A chat app, not a control panel</h3>
+              <p>It talks like a sidekick and remembers a few preferences for each profile: your name, a favourite streamer, a style, and how long you like replies. It only starts a job when you ask for clips, ask for an edit, or paste a link. Ask about trends, the queue, a streamer, or the editing playbook and it answers from the real tools. Finished clips land in the chat with Approve, Edit, Reject, and Rate.</p>
+            </article>
+            <article class="next-card">
+              <img loading="lazy" decoding="async" src="screens/03b_chat_clipcards_dark.webp" width="1200" height="750" alt="Clip cards after Clip Farmer finishes a job" />
+              <p class="card-index">02</p>
+              <h3>A clip engine that finds the moment</h3>
+              <p>It listens for audio spikes, watches for scene changes and reads the transcript for hype words. Then it picks the best non-overlapping 15–60 s moments and gives every Short a hook in the first second. Each clip comes out as a 1080×1920 vertical video under 20 MB, ready for Shorts.</p>
+            </article>
+            <article class="next-card">
+              <p class="card-index">03</p>
+              <h3>Captions that pop</h3>
+              <p>Word-by-word captions are burned in, with 5 caption styles to pick from. Facecams are found and cropped on their own: gameplay goes on top and the streamer's face below. Strong swear words get bleeped and starred out in titles.</p>
+            </article>
+            <article class="next-card">
+              <p class="card-index">04</p>
+              <h3>Meme sense, built in</h3>
+              <p>It knows when a meme actually fits a moment: a fail, a clutch play, an awkward silence, a big reaction. Then it adds the matching edit, like a zoom punch, shake, freeze-frame, replay, sticker or sound effect. It never repeats the same joke twice in one Short and never puts a meme on top of the hook. Every meme asset is self-made or open-licensed, so there are no copyright strikes from memes. You can also add your own.</p>
+            </article>
+            <article class="next-card">
+              <img loading="lazy" decoding="async" src="screens/03a_chat_progress_dark.webp" width="1200" height="750" alt="Chat plan card with content type, style and clip-count pickers" />
+              <p class="card-index">05</p>
+              <h3>Any content type</h3>
+              <p>Streams, podcasts (it switches between speakers), IRL, gaming without a facecam, tutorials, sports, commentary and your own recordings. It detects the type, picks the right layout and scoring for it, and you can override it with one click before a job starts.</p>
+            </article>
+            <article class="next-card">
+              <img loading="lazy" decoding="async" src="screens/06_learned_dark.webp" width="1200" height="750" alt="What I've learned page, with lessons Clip Farmer kept" />
+              <p class="card-index">06</p>
+              <h3>It learns from you</h3>
+              <p>Reject a clip and say why, fix a title or trim a cut, and Clip Farmer writes it down as a lesson. A lesson only changes how it edits once it's been seen at least twice, so one odd clip can't teach it bad habits. Old lessons fade over time, and you can see, edit or delete every one on the "What I've learned" page.</p>
+              <p>In testing, after two rejects ("caption error, too long") and two title edits, the next job on the same video came out 25% shorter, with 2-word captions instead of 3 and no emoji in the titles.</p>
+            </article>
+            <article class="next-card">
+              <img loading="lazy" decoding="async" src="screens/06_learned_dark.webp" width="1200" height="750" alt="Study journal on the What I've learned page" />
+              <p class="card-index">07</p>
+              <h3>Study mode</h3>
+              <p>When your PC is idle, Clip Farmer studies popular public Shorts and top clipper channels. It looks at how long they run, how fast they cut, how they hook you in and caption, and where the memes land. It writes what it learns into its own style guide and journal, then deletes the video straight away. It has a daily cap and a speed limit so it doesn't hog your internet, and it never logs in, likes or comments.</p>
+            </article>
+            <article class="next-card">
+              <img loading="lazy" decoding="async" src="screens/08_credits_dark.webp" width="1200" height="750" alt="Credits screen with the balance and refill" />
+              <p class="card-index">08</p>
+              <h3>Credits, the fair way</h3>
+              <p>Everyone gets free credits that refill every day. Every action has a clear cost, and you see the cost before each job starts. If you're short, it tells you when you'll refill instead of failing halfway through a job. The credit balance is signed, so editing the file by hand doesn't give you free credits.</p>
+            </article>
+            <article class="next-card">
+              <p class="card-index">09</p>
+              <h3>A second opinion</h3>
+              <p>Each reachable free model rates a finished clip on editing, audio, captions, framing, pacing, the hook, entertainment, and whether it fits Shorts. Outlier votes are dropped. The score and the suggestions are saved next to the clip. Press Rate to see them. The rating never deletes, rejects, or re-edits anything, and it does not hold up delivery.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section-pin" id="how">
+        <div class="pin-sticky">
+          <div class="wrap pin-layout">
+            <div>
+              <h2 class="sand-title">How it works</h2>
+              <p class="section-intro">Four steps, then you approve.</p>
+              <ol class="pin-steps" id="pin-steps">
+                <li data-label="Tell it"><span>01</span><div><h3>Tell it</h3><p>Paste a YouTube or Twitch link, drop a video file, or just say "make clips of IShowSpeed".</p></div></li>
+                <li data-label="Check the plan"><span>02</span><div><h3>Check the plan</h3><p>It shows the content type, style, number of clips and credit cost. Change anything, then press Start.</p></div></li>
+                <li data-label="Watch it work"><span>03</span><div><h3>Watch it work</h3><p>Live steps, in plain language, as it finds moments and edits. When the clip is ready, a background rating adds a score and suggestions. It does not change the file.</p></div></li>
+                <li data-label="You approve"><span>04</span><div><h3>You approve</h3><p>Clips land in your Clip Queue. Preview, edit the title, then upload now or schedule them (up to 3 a day). Reject one and it learns why.</p></div></li>
+              </ol>
+            </div>
+            <div class="pin-stage">
+              <div class="pin-rail" aria-hidden="true"><span id="pin-rail"></span></div>
+              <div class="phone phone-hero pin-phone" id="pin-phone">
+                <div class="phone-screen pin-shot">
+                  <img loading="lazy" decoding="async" src="screens/09_mobile_queue_dark.webp" width="400" height="860" alt="Clip Queue on a phone" />
+                  <p class="grade-caption" id="pin-caption">Tell it</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="clips">
+        <div class="wrap reveal">
+          <div class="section-head">
+            <h2>Made with Clip Farmer</h2>
+            <p class="section-intro">
+              Sample Shorts. Press play and the clip loads
+              from YouTube. Nothing starts until you ask, and the sound stays off
+              until you turn it on there.
+            </p>
+          </div>
+          <div class="clip-stage">
+            <div class="clip-fan" id="clip-fan">
+              <article class="clip-card" data-yt="vQAW8YUtAx8" data-streamer="IShowSpeed">
+                <button type="button" class="clip-hit" aria-label="Play IShowSpeed Short">
+                  <img src="https://i.ytimg.com/vi/vQAW8YUtAx8/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" decoding="async" />
+                  <span class="clip-play" aria-hidden="true"></span>
+                </button>
+                <span class="clip-label">IShowSpeed</span>
+              </article>
+              <article class="clip-card" data-yt="B54DC6KKJE8" data-streamer="IShowSpeed">
+                <button type="button" class="clip-hit" aria-label="Play IShowSpeed Short">
+                  <img src="https://i.ytimg.com/vi/B54DC6KKJE8/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" decoding="async" />
+                  <span class="clip-play" aria-hidden="true"></span>
+                </button>
+                <span class="clip-label">IShowSpeed</span>
+              </article>
+              <article class="clip-card" data-yt="qELNC3E3WVA" data-streamer="IShowSpeed">
+                <button type="button" class="clip-hit" aria-label="Play IShowSpeed Short">
+                  <img src="https://i.ytimg.com/vi/qELNC3E3WVA/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" decoding="async" />
+                  <span class="clip-play" aria-hidden="true"></span>
+                </button>
+                <span class="clip-label">IShowSpeed</span>
+              </article>
+              <article class="clip-card" data-yt="nw7ufUbSJYk" data-streamer="NickEh30">
+                <button type="button" class="clip-hit" aria-label="Play NickEh30 GTA 6 Short">
+                  <img src="https://i.ytimg.com/vi/nw7ufUbSJYk/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" decoding="async" />
+                  <span class="clip-play" aria-hidden="true"></span>
+                </button>
+                <span class="clip-label">NickEh30 · GTA 6</span>
+              </article>
+              <article class="clip-card" data-yt="LZvYx0Donuc" data-streamer="NickEh30">
+                <button type="button" class="clip-hit" aria-label="Play NickEh30 GTA 6 Short">
+                  <img src="https://i.ytimg.com/vi/LZvYx0Donuc/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" decoding="async" />
+                  <span class="clip-play" aria-hidden="true"></span>
+                </button>
+                <span class="clip-label">NickEh30 · GTA 6</span>
+              </article>
+              <article class="clip-card" data-yt="qmjhuOSBt48" data-streamer="NickEh30">
+                <button type="button" class="clip-hit" aria-label="Play NickEh30 GTA 6 Short">
+                  <img src="https://i.ytimg.com/vi/qmjhuOSBt48/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" decoding="async" />
+                  <span class="clip-play" aria-hidden="true"></span>
+                </button>
+                <span class="clip-label">NickEh30 · GTA 6</span>
+              </article>
+            </div>
+            <div class="clip-controls">
+              <button class="btn btn-ghost" type="button" id="clip-prev">Previous</button>
+              <button class="btn btn-ghost" type="button" id="clip-next">Next</button>
+            </div>
+            <p class="visually-hidden" id="clip-status" aria-live="polite"></p>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="download">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 class="sand-title">Get started</h2>
+            <p class="section-intro">Download Clip Farmer for Windows, Mac, or Linux. Android and iOS are not in this download.</p>
+            <p class="actions">
+              <a class="btn btn-primary" href="/download/ClipFarmer-Windows.zip">Download for Windows</a>
+              <a class="btn btn-ghost" href="/download/ClipFarmer-Mac.zip">Download for Mac</a>
+              <a class="btn btn-ghost" href="/download/ClipFarmer-Linux.zip">Download for Linux</a>
+            </p>
+            <p class="cf2-note"><strong>New: version 2.1, Dec 15, 2026.</strong> Setup is faster, and Clip Farmer now tells you when a new version is ready and updates itself in one click, keeping your profiles, clips and settings. Downloaded it before Dec 15? Download it once more and unzip it into the same folder (replace the files) so your profiles stay. After that, updates come to you.</p>
+          </div>
+          <ol class="pipeline">
+            <li>
+              <span class="step-index">01</span>
+              <h3>Unzip</h3>
+              <p>Unzip the download anywhere on your computer.</p>
+            </li>
+            <li>
+              <span class="step-index">02</span>
+              <h3>Run setup</h3>
+              <p>Run the setup file once. It installs what Clip Farmer needs and puts an icon on your desktop. The <a href="/docs#setup">setup guide</a> has the steps for each system.</p>
+            </li>
+            <li>
+              <span class="step-index">03</span>
+              <h3>Open it</h3>
+              <p>Open the Clip Farmer icon. It opens in your browser on that computer, and you sign up with a username and password.</p>
+            </li>
+          </ol>
+          <p class="cf2-note">Clip Farmer runs on your computer and uses your GPU or CPU. Nothing uploads without your approval. Memes and sound effects are copyright-safe. Want to try it first? <a href="/app">Open it in your browser</a>. Commands, AI models and safety limits are in the <a href="/docs">docs</a>.</p>
+        </div>
+      </section>
+
+      <section class="section" id="faq">
+        <div class="wrap reveal">
+          <div class="section-head">
+            <h2>Questions</h2>
+          </div>
+          <div class="faq">
+            <div class="faq-item open">
+              <h3>
+                <button type="button" aria-expanded="true" aria-controls="faq-1" id="faq-q1">
+                  Does it post on its own?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-1" role="region" aria-labelledby="faq-q1">
+                <div class="faq-a-inner">
+                  <p>No. Before any upload, Clip Farmer shows you the title, the description and the video, and waits. Nothing goes live until you approve it. The docs have the <a href="/docs#safety">full list of safety limits</a>.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-2" id="faq-q2">
+                  What does the finished Short look like?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-2" role="region" aria-labelledby="faq-q2">
+                <div class="faq-a-inner">
+                  <p>A 9:16 frame. Gameplay fills the top. The streamer's facecam sits on the bottom. OpenCV finds the face. If it cannot, the bottom panel uses a blurred fill. Villain-arc and horror-meme add a dark red grade, a punch-in zoom, shake, flash, and bold captions. The edit stays silent.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-4" id="faq-q4">
+                  Where can a finished clip go?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-4" role="region" aria-labelledby="faq-q4">
+                <div class="faq-a-inner">
+                  <p>YouTube Shorts, through the official YouTube Data API, and the social feed on a connected Android phone, through Appium. The phone post waits for the same Post? y/n. Instagram is out of reach.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-8" id="faq-q8">
+                  What is a profile?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-8" role="region" aria-labelledby="faq-q8">
+                <div class="faq-a-inner">
+                  <p>Everyone who logs in gets a private space: their own YouTube channels and sign-ins, their own AI keys, their own clips, and their own history. A brand-new profile starts empty and cannot see anyone else's files. If nobody is logged in, a normal start asks you to log in or sign up. A login lasts 7 days, then it asks for the password again.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-10" id="faq-q10">
+                  Can I try it without installing anything?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-10" role="region" aria-labelledby="faq-q10">
+                <div class="faq-a-inner">
+                  <p>Yes. <a href="/app">Open it in your browser</a>, press Try a sample or pick a video, and your first clip is ready in about a minute. No signup and no watermark. Guests get free clips every day, and a free account gets more.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-11" id="faq-q11">
+                  Is my video uploaded when I use the browser version?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-11" role="region" aria-labelledby="faq-q11">
+                <div class="faq-a-inner">
+                  <p>No. The browser version finds moments, adds captions and exports on your own device. Your video never leaves it. The <a href="/privacy">privacy page</a> has the details.</p>
+                </div>
+              </div>
+            </div>
+            <div class="faq-item">
+              <h3>
+                <button type="button" aria-expanded="false" aria-controls="faq-12" id="faq-q12">
+                  How does the clip rating work?
+                  <span class="faq-icon" aria-hidden="true"></span>
+                </button>
+              </h3>
+              <div class="faq-a" id="faq-12" role="region" aria-labelledby="faq-q12">
+                <div class="faq-a-inner">
+                  <p>In the desktop app, every free AI model that's set up rates a finished clip from 1 to 10 and gives suggestions. Outlier votes are dropped and the rest are combined into one score, shown on the clip. The rating never changes, deletes or rejects anything.</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="cf2-note">More answers, commands and setup steps are in the <a href="/docs#faq">docs</a>.</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="wrap footer-inner">
+        <a class="brand" href="/" aria-label="Clip Farmer, home">
+          <svg class="mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x="9" y="4.5" width="14" height="23" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.5" />
+          <path d="M9 18.5h14" stroke="currentColor" stroke-width="1.5" />
+          <rect x="12" y="8" width="8" height="6.5" rx="1" fill="currentColor" />
+          <circle cx="16" cy="22.6" r="1.8" fill="currentColor" />
+        </svg>
+          <span>Clip Farmer</span>
+        </a>
+        <nav class="footer-links" aria-label="Footer"><a href="/app">Try it free</a> <a href="/docs">Docs</a> <a href="#download">Download</a> <a href="/login">Log in</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></nav>
+        <p class="footer-credit">Made by the team</p>
+        <p class="footer-note">An explainer for the personal agent. The agent runs on your PC.</p>
+      </div>
+    </footer>
+
+    <script src="auth-config.js" defer></script>
+    <script src="auth.js?v=5" defer></script>
+    <script src="particles.js" defer></script>
+    <script src="scroll.js?v=2" defer></script>
+    <script src="main.js?v=7" defer></script>
+  </body>
+</html>
