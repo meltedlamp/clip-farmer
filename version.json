@@ -1,0 +1,18 @@
+{
+ "version": "2.1",
+ "released": "2026-12-15",
+ "notes": [
+  "Setup is much faster: about a minute, and you don't need to install Python first.",
+  "Clip Farmer now tells you when a new version is ready and updates in one click."
+ ],
+ "downloads": {
+  "Windows": "/download/ClipFarmer-Windows.zip",
+  "Mac": "/download/ClipFarmer-Mac.zip",
+  "Linux": "/download/ClipFarmer-Linux.zip"
+ },
+ "sha256": {
+  "Windows": "01d93349b520d1242faaedfba8e80655021ff331ea71bafe617f9f0a3cc89b2a",
+  "Mac": "53317e782fc3a7ccf2a022d78fc84f5a901e46d5f521e63b47625a0897420347",
+  "Linux": "224653f1e98cf9e132529b55e37631c02de92a63e51507f4f138e9e3c8d520dd"
+ }
+}

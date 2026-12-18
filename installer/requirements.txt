@@ -1,0 +1,16 @@
+# Clip Farmer packages. Installed by setup_fast.py into the private .venv (prebuilt wheels only, no compiling).
+# yt-dlp is always upgraded to the newest release on setup (sites change often).
+flask>=3
+waitress
+numpy
+opencv-python-headless<5
+pillow
+faster-whisper
+openai>=1.40
+python-dotenv>=1.0
+yt-dlp
+requests
+# YouTube upload helpers (small; used only when you press Upload)
+google-api-python-client
+google-auth-oauthlib
+google-auth-httplib2

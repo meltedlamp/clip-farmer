@@ -1,0 +1,17 @@
+# secrets and local state
+.env
+.env.*
+!.env.example
+.cf_install_secret
+.session.json
+channels.json
+client_secret*.json
+token_youtube*.json
+users/
+data/
+logs/
+.venv/
+__pycache__/
+*.pyc
+*.bak*
+*.log

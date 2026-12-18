@@ -1,0 +1,13 @@
+openai>=1.40
+python-dotenv>=1.0
+yt-dlp
+numpy
+opencv-python-headless<5
+faster-whisper
+pillow
+flask>=3
+waitress
+requests
+google-api-python-client
+google-auth-oauthlib
+google-auth-httplib2
