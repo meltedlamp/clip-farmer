@@ -1,0 +1,82 @@
+# Deploy the public Clip Farmer web app to the existing Cloudflare Pages project.
+# Backend, desktop, installer, and docs stay out of the upload.
+name: Deploy Cloudflare Pages
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check Cloudflare deploy secrets
+        id: secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "::notice title=Cloudflare deploy skipped::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set. Add both repository secrets to deploy the web app to the clipfarmer Pages project (clipfarmer-epx.pages.dev). This job stays green until then."
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Stage public web app
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          rm -rf _site
+          mkdir -p _site
+          rsync -a \
+            --exclude '.git/' \
+            --exclude '.github/' \
+            --exclude 'desktop/' \
+            --exclude 'installer/' \
+            --exclude 'server/' \
+            --exclude 'supabase/' \
+            --exclude 'tests/' \
+            --exclude 'node_modules/' \
+            --exclude '_site/' \
+            --exclude '*.md' \
+            --exclude '*.txt' \
+            --exclude 'package.json' \
+            --exclude 'package-lock.json' \
+            --exclude 'package*.json' \
+            --exclude 'netlify.toml' \
+            ./ _site/
+          test ! -d _site/desktop
+          test ! -d _site/installer
+          test ! -d _site/server
+          test ! -d _site/supabase
+          test ! -d _site/tests
+          test ! -d _site/.github
+          test ! -d _site/node_modules
+          test ! -f _site/package.json
+          test ! -f _site/netlify.toml
+          test ! -f _site/README.md
+          test ! -f _site/SWARM_ARCHITECTURE.md
+          test -f _site/index.html
+          test -f _site/app.html
+          test -f _site/app.js
+          test -f _site/_worker.js
+          test -f _site/swarm.js
+          test -f _site/auth-config.js
+
+      - name: Deploy to Cloudflare Pages
+        if: steps.secrets.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy _site --project-name=clipfarmer
