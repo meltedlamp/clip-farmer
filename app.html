@@ -3,11 +3,11 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#07060d" />
+    <meta name="theme-color" content="#ffffff" />
     <title>Clip Farmer · Make Shorts in your browser</title>
     <meta name="description" content="Turn any video into captioned vertical Shorts right in your browser. Free, no signup, no watermark, your video never leaves your device." />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="app.css?v=9" />
+    <link rel="stylesheet" href="app.css?v=11" />
   </head>
   <body>
     <div class="shell" id="shell">
@@ -16,7 +16,7 @@
           <a class='brand' href='/'>
             <span class="logo" aria-hidden="true">
               <svg viewBox="0 0 32 32" width="18" height="18">
-                <path d="M13 10.5v11l9-5.5-9-5.5z" fill="#fff" />
+                <path d="M13 10.5v11l9-5.5-9-5.5z" fill="#1a120e" />
               </svg>
               <span class="spark"></span>
             </span>
@@ -24,7 +24,7 @@
           </a>
           <span class="version">v2.0</span>
         </div>
-        <button class="new-chat" id="new-chat" type="button">+ New chat</button>
+          <button class="new-chat" id="new-chat" type="button">New clip</button>
         <nav class="side-nav" aria-label="App">
           <button type="button" data-view="queue" id="nav-queue">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
@@ -85,11 +85,11 @@
           <div class="thread" id="thread">
             <div class="empty" id="empty">
               <div class="hero-mark" aria-hidden="true">
-                <svg viewBox="0 0 48 48" width="28" height="28"><path d="M20 15v18l14-9-14-9z" fill="#fff"/></svg>
+                <svg viewBox="0 0 48 48" width="28" height="28"><path d="M20 15v18l14-9-14-9z" fill="#1a120e"/></svg>
                 <span class="spark"></span>
               </div>
-              <h1>What are we <span>clipping</span> today?</h1>
-              <p>Drop a video or try the sample. I’ll find the best moment, crop it to 9:16 and add captions, right here in your browser. You can trim it, fix the words, then download.</p>
+              <h1>Paste a link.<br />Get the Shorts.</h1>
+              <p>Paste a YouTube or Twitch link and say how many clips, or drop a video. I’ll crop the best moments to 9:16 and add captions. A file you attach stays on this device.</p>
               <ul class="trust-row" aria-label="Free trial">
                 <li>No signup</li>
                 <li>No watermark</li>
@@ -115,17 +115,15 @@
           <form class="composer" id="composer">
             <div class="file-row" id="file-row" hidden></div>
             <label class="sr" for="prompt">Message</label>
-            <textarea id="prompt" rows="1" placeholder="Attach a video and say “make 3 clips”, or ask a question"></textarea>
+            <textarea id="prompt" rows="1" placeholder="Paste a YouTube link and say “make 2 clips”, or attach a video"></textarea>
             <div class="composer-bar">
               <label class="clip-button">
                 <input id="file" type="file" accept="video/*,.mp4,.mov,.webm" />
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 12.5l6.2-6.2a3 3 0 0 1 4.2 4.2l-7.4 7.4a4.2 4.2 0 0 1-6-6l7-7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
                 <span class="sr">Attach a video</span>
               </label>
-              <p>Drop a video here · Shift+Enter for a new line</p>
-              <button class="send" id="send" type="submit" aria-label="Send">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17V7M7.5 11.5 12 7l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
-              </button>
+              <p>Paste a link or drop a video · Shift+Enter for a new line</p>
+              <button class="send" id="send" type="submit">Make clips</button>
             </div>
           </form>
           <p class="fine">Clip Farmer can make mistakes, so check clips before you post them. <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a></p>
@@ -151,7 +149,7 @@
     </div>
     <script src="auth-config.js"></script>
     <script src="auth.js?v=7"></script>
-    <script src="app.js?v=8"></script>
+    <script src="app.js?v=11"></script>
     <script src="gen.js?v=1"></script>
   </body>
 </html>

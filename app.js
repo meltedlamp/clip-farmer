@@ -17,6 +17,7 @@
   var busy = false;
   var urls = new Map();
   var job = null;
+  var cloudPolls = new Map();
 
   /* ---------- chat feel: think first, then type like a person. Tune everything here. ---------- */
   var CHAT_FEEL = {
@@ -280,14 +281,14 @@
   }
 
   function applyTheme(theme) {
-    if (theme === "light") document.documentElement.dataset.theme = "light";
+    if (theme === "dark") document.documentElement.dataset.theme = "dark";
     else delete document.documentElement.dataset.theme;
     try { localStorage.setItem("cf-theme", theme); } catch (error) { /* private mode */ }
-    document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "light" ? "#f4f3f7" : "#07060d");
+    document.querySelector('meta[name="theme-color"]').setAttribute("content", theme === "dark" ? "#161210" : "#ffffff");
   }
 
   function currentTheme() {
-    return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+    return document.documentElement.dataset.theme === "dark" ? "dark" : "light";
   }
 
   function activeChat() {
@@ -329,6 +330,7 @@
         showView("chat");
         paintChatList();
         paintThread();
+        syncBusy();
         shell.classList.remove("nav-open");
       });
       list.appendChild(button);
@@ -517,7 +519,7 @@
     var host = document.getElementById("settings");
     host.replaceChildren();
     var limits = document.createElement("p");
-    limits.textContent = "Files can be mp4, mov, or webm, up to " + LIMITS.MAX_VIDEO_MINUTES + " minutes and " + LIMITS.MAX_FILE_MB + " MB. Guests get " + LIMITS.GUEST_CLIPS_PER_DAY + " free clips a day, no account needed. A free account gets " + LIMITS.SIGNED_IN_CLIPS_PER_DAY + " a day. Trims, caption fixes and re-exports are free. Your video is processed on this device and never uploaded. YouTube and Twitch links stay on the desktop app.";
+    limits.textContent = "Files can be mp4, mov, or webm, up to " + LIMITS.MAX_VIDEO_MINUTES + " minutes and " + LIMITS.MAX_FILE_MB + " MB. Guests get " + LIMITS.GUEST_CLIPS_PER_DAY + " free clips a day, no account needed. A free account gets " + LIMITS.SIGNED_IN_CLIPS_PER_DAY + " a day. Trims, caption fixes and re-exports are free. A file you attach is processed on this device and is not uploaded. A YouTube or Twitch link is sent to the clip server.";
     var theme = document.createElement("p");
     var toggle = document.createElement("button");
     toggle.type = "button";
@@ -683,6 +685,8 @@
           });
           block.appendChild(early);
         }
+      } else if (message.kind === "cloud") {
+        block.appendChild(cloudCard(message));
       } else if (message.kind === "gen" && window.CFGen) {
         block.appendChild(window.CFGen.renderMessage(message, byId));
       } else if (message.kind === "nudge") {
@@ -1043,8 +1047,11 @@
   function chatReply(text) {
     var t = String(text || "").toLowerCase();
     var left = Math.max(0, credit.remaining);
-    if (/https?:\/\/|youtu\.be|youtube\.com|twitch\.tv|\byoutube\b|\btwitch\b/.test(t)) {
-      return "Links need the desktop app, because a browser can't download from YouTube or Twitch. You can still clip here: save the video to your device, then press Pick a video. No signup needed.";
+    if (/https?:\/\/|youtu\.be|youtube\.com|twitch\.tv/.test(t)) {
+      return "Paste a full YouTube or Twitch link in this chat and say how many clips, for example “make 2 clips”. Other links still need the desktop app. A video saved on your device works with Pick a video.";
+    }
+    if (/\byoutube\b|\btwitch\b/.test(t)) {
+      return "Paste the YouTube or Twitch link in this chat and say how many clips, for example “make 2 clips”. A video saved on your device still works with Pick a video.";
     }
     if (/\b(upload|uploaded|privacy|private|safe|server|stored|store|data)\b/.test(t)) {
       return "No, your video isn't uploaded. Everything happens inside this browser tab on your device. Finished clips are saved only in this browser until you delete them. The first run downloads the free video engine and speech model once, and that's all that comes over the network. Details are on the Privacy page (link at the bottom).";
@@ -1438,6 +1445,306 @@
     paintThread();
   }
 
+  /* A pasted YouTube link often breaks after "?" when the box wraps it. Join that back. */
+  function normalizeClipPrompt(text) {
+    var lines = String(text || "").replace(/\r\n/g, "\n").split("\n");
+    var out = [];
+    for (var i = 0; i < lines.length; i += 1) {
+      var line = lines[i].trim();
+      if (!line) continue;
+      var prev = out.length ? out[out.length - 1] : "";
+      if (prev && /^https?:\/\//i.test(prev) && /^[A-Za-z0-9._~%=&+-]+$/.test(line) && !/^(make|clip|cut|give|please|pls)\b/i.test(line)) {
+        if (/[?&=]$/.test(prev)) {
+          out[out.length - 1] = prev + line;
+          continue;
+        }
+        if (prev.indexOf("?") >= 0 && /^[A-Za-z0-9_]+=/.test(line)) {
+          out[out.length - 1] = prev + "&" + line;
+          continue;
+        }
+      }
+      out.push(line);
+    }
+    return out.join("\n");
+  }
+
+  function hasSourceLink(text) {
+    return /https?:\/\/(?:[\w-]+\.)?(?:youtube\.com|youtu\.be|twitch\.tv)\//i.test(text);
+  }
+
+  function explicitClipCount(text) {
+    var match = String(text || "").match(/\b(\d+)\s+clips?\b/i);
+    if (!match) return null;
+    var n = Number(match[1]);
+    if (!isFinite(n) || n < 1) return null;
+    return Math.min(5, Math.round(n));
+  }
+
+  function sameOriginUrl(u) {
+    try { return new URL(u, location.href).origin === location.origin; } catch (e) { return false; }
+  }
+
+  function cloudClipNode(clip, message) {
+    var card = el("article", "clip-card");
+    card.dataset.file = clip.file || "";
+    var video = document.createElement("video");
+    video.controls = true;
+    video.playsInline = true;
+    video.preload = "metadata";
+    if (clip.url && sameOriginUrl(clip.url)) video.src = clip.url;
+    if (clip.thumbnail_url && sameOriginUrl(clip.thumbnail_url)) video.poster = clip.thumbnail_url;
+    card.appendChild(video);
+    card.appendChild(el("h3", "", clip.title || ("Clip " + (clip.index || ""))));
+    var credit = el("p", "");
+    var who = (message.video && message.video.channel) || "the original creator";
+    credit.appendChild(document.createTextNode("Credit: " + who));
+    if (clip.source_link && /^https:\/\/(www\.|m\.)?(youtube\.com|youtu\.be|twitch\.tv)\//.test(clip.source_link)) {
+      credit.appendChild(document.createTextNode(" · "));
+      var link = el("a", "", "Watch original");
+      link.href = clip.source_link;
+      link.target = "_blank";
+      link.rel = "noopener noreferrer";
+      credit.appendChild(link);
+    }
+    card.appendChild(credit);
+    var actions = el("div", "clip-actions");
+    if (clip.url && sameOriginUrl(clip.url)) {
+      var download = el("a", "text-link", "Download");
+      download.href = clip.url;
+      download.setAttribute("download", "clipfarmer-" + (clip.file || "clip.mp4"));
+      actions.appendChild(download);
+    }
+    actions.appendChild(el("span", "", Math.round(clip.duration || 0) + "s · deleted in 1 hour"));
+    card.appendChild(actions);
+    return card;
+  }
+
+  function fillCloudExtra(extra, message) {
+    extra.replaceChildren();
+    var blocked = message.blocked;
+    if (message.status === "blocked" && blocked) {
+      var box = el("div", "cloud-blocked");
+      box.appendChild(el("p", "", "The video site blocked the cloud clipper for this one."));
+      if (blocked.reason) box.appendChild(el("p", "", blocked.reason));
+      var acts = el("div", "clip-actions");
+      var deep = blocked.handoff && blocked.handoff.deep_link;
+      if (deep && /^clipfarmer:\/\/clip\?/.test(deep)) {
+        var open = el("a", "text-link", "Open in desktop app");
+        open.href = deep;
+        acts.appendChild(open);
+      }
+      var get = el("a", "text-link", "Get the desktop app");
+      get.href = "/#download";
+      acts.appendChild(get);
+      box.appendChild(acts);
+      extra.appendChild(box);
+    } else if (message.errorText) {
+      extra.appendChild(el("p", "cloud-error", message.errorText));
+    }
+  }
+
+  function cloudCard(message) {
+    var card = el("div", "cloud-card");
+    card.dataset.cloudId = message.id;
+    var bar = el("div", "cloud-bar");
+    var fill = el("div", "cloud-bar-fill");
+    fill.style.width = Math.max(2, message.progress || 0) + "%";
+    bar.appendChild(fill);
+    var msg = el("p", "cloud-msg", message.text || "Starting…");
+    var picked = el("p", "cloud-picked");
+    if (message.video && message.video.title) {
+      picked.textContent = "Picked " + message.video.title + (message.video.channel ? " · " + message.video.channel : "");
+    } else {
+      picked.hidden = true;
+    }
+    var clips = el("div", "clip-grid cloud-clips");
+    (message.clips || []).forEach(function (clip) { clips.appendChild(cloudClipNode(clip, message)); });
+    var extra = el("div", "cloud-extra");
+    fillCloudExtra(extra, message);
+    card.append(bar, msg, picked, clips, extra);
+    return card;
+  }
+
+  function updateCloudCard(message) {
+    var card = thread.querySelector('[data-cloud-id="' + message.id + '"]');
+    if (!card) {
+      paintThread();
+      return;
+    }
+    var fill = card.querySelector(".cloud-bar-fill");
+    if (fill) fill.style.width = Math.max(2, message.progress || 0) + "%";
+    var msg = card.querySelector(".cloud-msg");
+    if (msg) msg.textContent = message.text || "";
+    var picked = card.querySelector(".cloud-picked");
+    if (picked) {
+      if (message.video && message.video.title) {
+        picked.hidden = false;
+        picked.textContent = "Picked " + message.video.title + (message.video.channel ? " · " + message.video.channel : "");
+      } else {
+        picked.hidden = true;
+      }
+    }
+    var clips = card.querySelector(".cloud-clips");
+    if (clips) {
+      (message.clips || []).forEach(function (clip) {
+        if (!clip.file || clips.querySelector('[data-file="' + clip.file + '"]')) return;
+        clips.appendChild(cloudClipNode(clip, message));
+      });
+    }
+    var extra = card.querySelector(".cloud-extra");
+    if (extra) fillCloudExtra(extra, message);
+    if (activeChat() && message.chatId === activeChat().id) thread.scrollTop = thread.scrollHeight;
+  }
+
+  function cloudMessage(chat, id) {
+    return chat && chat.messages.find(function (m) { return m.id === id; });
+  }
+
+  function applyCloudJob(message, job) {
+    message.status = job.status || message.status;
+    message.progress = Math.max(message.progress || 0, job.progress || 0);
+    message.text = job.message || message.text;
+    if (job.status === "queued" && job.queue_position) {
+      message.text = "Waiting in line (" + job.queue_position + " ahead, including this one)…";
+    }
+    if (job.video) message.video = job.video;
+    if (Array.isArray(job.clips) && job.clips.length) message.clips = job.clips;
+    if (job.blocked) message.blocked = job.blocked;
+    if (job.error && job.error.message) message.errorText = job.error.message;
+    if (job.status === "expired") message.errorText = "These clips were deleted after an hour. Send the link again to make them.";
+  }
+
+  function cloudFinished(status) {
+    return status && status !== "queued" && status !== "running" && status !== "starting";
+  }
+
+  function syncBusy() {
+    var local = !!(job && job.chatId === activeId);
+    var chat = activeChat();
+    var cloud = !!(chat && (chat.messages || []).some(function (message) {
+      return message.kind === "cloud" && !cloudFinished(message.status);
+    }));
+    busy = local || cloud;
+    sendButton.disabled = busy;
+  }
+
+  function pollCloud(chatId, messageId) {
+    var key = chatId + ":" + messageId;
+    if (cloudPolls.has(key)) return;
+    function tick() {
+      var chat = chats.find(function (c) { return c.id === chatId; });
+      var message = cloudMessage(chat, messageId);
+      if (!chat || !message || !message.jobId) {
+        cloudPolls.delete(key);
+        return;
+      }
+      fetch("/api/clipserver/jobs/" + message.jobId, { cache: "no-store" })
+        .then(function (response) { return response.json().then(function (body) { return { response: response, body: body }; }); })
+        .then(function (got) {
+          if (!got.response.ok) {
+            message.text = (got.body && (got.body.message || (got.body.detail && got.body.detail.message))) || "Lost track of that request.";
+            message.status = "failed";
+          } else {
+            applyCloudJob(message, got.body);
+          }
+          saveChat(chat);
+          if (activeId === chatId) updateCloudCard(message);
+          if (cloudFinished(message.status)) {
+            cloudPolls.delete(key);
+            syncBusy();
+            return;
+          }
+          var timer = window.setTimeout(tick, 3000);
+          cloudPolls.set(key, timer);
+        })
+        .catch(function () {
+          message.text = "Connection hiccup, retrying…";
+          if (activeId === chatId) updateCloudCard(message);
+          var timer = window.setTimeout(tick, 5000);
+          cloudPolls.set(key, timer);
+        });
+    }
+    cloudPolls.set(key, window.setTimeout(tick, 400));
+  }
+
+  async function startCloudClip(promptText) {
+    var chat = activeChat();
+    if (!chat) {
+      chat = {
+        id: crypto.randomUUID(),
+        title: promptText.slice(0, 48) || "New chat",
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        messages: []
+      };
+      chats.unshift(chat);
+      activeId = chat.id;
+    }
+    chat.messages.push({ id: crypto.randomUUID(), role: "user", text: promptText });
+    var message = {
+      id: crypto.randomUUID(),
+      role: "assistant",
+      kind: "cloud",
+      chatId: chat.id,
+      text: "Sending that link to the clip server…",
+      status: "starting",
+      progress: 2,
+      clips: []
+    };
+    chat.messages.push(message);
+    await saveChat(chat);
+    paintChatList();
+    await paintThread();
+    busy = true;
+    sendButton.disabled = true;
+    var body = { prompt: promptText.slice(0, 300) };
+    var count = explicitClipCount(promptText);
+    if (count) body.count = count;
+    var got;
+    try {
+      var response = await fetch("/api/clipserver/jobs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body)
+      });
+      var payload = {};
+      try { payload = await response.json(); } catch (error) { payload = {}; }
+      got = { response: response, payload: payload };
+    } catch (error) {
+      got = { response: { ok: false, status: 0 }, payload: {} };
+    }
+    if (!got.response.ok || got.response.status !== 202 || !got.payload.job_id) {
+      message.status = "failed";
+      message.text = (got.payload && got.payload.message) || (got.response.status === 422
+        ? "Paste the full link and say how many clips, like “make 2 clips”."
+        : "The clip server is offline right now. Try again in a few minutes, or save the video and press Pick a video. The desktop app can take the link too.");
+      message.errorText = "";
+      await saveChat(chat);
+      updateCloudCard(message);
+      syncBusy();
+      return;
+    }
+    message.jobId = got.payload.job_id;
+    message.status = "queued";
+    message.text = "Got it. Finding the video and making the clips…";
+    if (typeof got.payload.remaining_today === "number") {
+      message.text += " " + got.payload.remaining_today + " cloud requests left today.";
+    }
+    await saveChat(chat);
+    updateCloudCard(message);
+    pollCloud(chat.id, message.id);
+  }
+
+  function resumeCloudJobs() {
+    chats.forEach(function (chat) {
+      (chat.messages || []).forEach(function (message) {
+        if (message.kind === "cloud" && message.jobId && !cloudFinished(message.status)) {
+          pollCloud(chat.id, message.id);
+        }
+      });
+    });
+  }
+
   async function send(text) {
     finishTyping();
     var trimmed = text.trim();
@@ -1445,6 +1752,15 @@
     if (busy) {
       await say(trimmed || "Working", "A clip is already rendering. It will show up in this chat and in the queue.");
       return;
+    }
+    if (!file) {
+      var linked = normalizeClipPrompt(trimmed);
+      if (hasSourceLink(linked)) {
+        prompt.value = "";
+        prompt.style.height = "auto";
+        await startCloudClip(linked);
+        return;
+      }
     }
     if (!file && window.CFGen && trimmed && (window.CFGen.mode() === "generate" || window.CFGen.wants(trimmed))) {
       prompt.value = "";
@@ -1702,7 +2018,7 @@
   });
 
   try {
-    if (localStorage.getItem("cf-theme") === "light") applyTheme("light");
+    if (localStorage.getItem("cf-theme") === "dark") applyTheme("dark");
   } catch (error) { /* ignore */ }
 
   if (!window.crossOriginIsolated) {
@@ -1762,6 +2078,7 @@
     paintChatList();
     paintQueueBadge(await all("clips"));
     paintThread();
+    resumeCloudJobs();
   }).catch(function (error) {
     var note = document.createElement("p");
     note.className = "note";

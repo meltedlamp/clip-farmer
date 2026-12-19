@@ -2776,7 +2776,7 @@ h3 {
 }
 
 .hook-list li:nth-child(odd) {
-  color: var(--sand);
+  color: var(--sand-text);
 }
 
 .attention-layout {
@@ -2849,7 +2849,7 @@ h3 {
   font-family: var(--mono);
   font-size: 12px;
   letter-spacing: 0.06em;
-  color: var(--sand);
+  color: var(--sand-text);
 }
 
 .beat-list strong {
@@ -2908,7 +2908,7 @@ h3 {
 .lane:hover,
 .lane:focus-visible {
   border-color: var(--sand);
-  color: var(--sand);
+  color: var(--sand-text);
 }
 
 @media (max-width: 800px) {
@@ -2986,6 +2986,90 @@ h3 {
   text-decoration: none;
 }
 
+/* White page, one orange action. Phone and terminal stay dark because they are the product picture. */
+body::before { display: none; }
+html { scrollbar-color: #e7cfc2 var(--bg); }
+::selection { background: #ffd3bf; color: #1a120e; }
+:focus-visible { outline: 2px solid #c43200; outline-offset: 3px; }
+.nav {
+  background: #ffffff;
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: none;
+}
+.nav-links a[aria-current="location"] { background: rgba(226, 61, 0, 0.08); }
+.nav-login:hover { background: #fff1e8; }
+.hero-glow,
+.hero-grid-bg,
+.hero-floor,
+.hero-particles,
+.page-particles { display: none; }
+.btn-primary {
+  background: #ff5a1f;
+  color: #1a120e;
+  font-weight: 600;
+}
+.btn-primary:hover { background: #e04e16; color: #1a120e; }
+.btn-ghost {
+  background: #fff;
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+.btn-ghost:hover { background: #fff1e8; }
+.prompt-chip { background: #fff7f3; }
+.sound-toggle {
+  background: #fff;
+  color: var(--text);
+}
+.pipeline li.is-lit .step-index,
+.pipeline li.is-lit h3 { color: var(--text); }
+.pipeline::before { background: rgba(90, 42, 18, 0.22); }
+.pipeline::after { background: #ff5a1f; }
+.quick-start {
+  background: #fff7f3;
+  border: 1px solid var(--line);
+}
+.qs-mark { filter: none; }
+.quick-start h2 { color: var(--text); }
+.quick-start h2 span {
+  background: none;
+  -webkit-background-clip: border-box;
+  background-clip: border-box;
+  color: #c43200;
+}
+.qs-status {
+  color: var(--muted);
+  background: #fff;
+  border-color: var(--line);
+}
+.qs-lead,
+.qs-pro a,
+.qs-modal p { color: var(--muted); }
+.qs-go {
+  background: #ff5a1f;
+  box-shadow: 0 10px 24px rgba(226, 61, 0, 0.22);
+  color: #1a120e;
+}
+.qs-modal {
+  background: #fff;
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+.terminal {
+  background: #fff7f3;
+  box-shadow: 0 16px 40px rgba(80, 32, 8, 0.08);
+}
+.t-line { border-top-color: var(--line); }
+.t-line .k { color: var(--text); }
+.caret { background: #1a120e; }
+.dot { background: #ff5a1f; box-shadow: none; }
+.caption-stage { background: #fff7f3; color: var(--text); }
+.caption-kicker,
+.lane-label,
+.moment-tag { color: var(--sand-text); }
+.grade-caption,
+.phone-caption { color: #fff6f1; }
+.edit-state { color: #1a120e; }
+
 .footer-links a:hover {
   color: var(--text);
   text-decoration: underline;
@@ -2996,7 +3080,7 @@ h3 {
 }
 
 .cf2-note a {
-  color: var(--sand);
+  color: var(--sand-text);
 }
 
 /* readable defaults */
@@ -3106,7 +3190,7 @@ h2 {
   padding: 0;
   border: 0;
   background: transparent;
-  color: var(--sand);
+  color: var(--sand-text);
   font: inherit;
   font-size: var(--fs-small);
   text-decoration: underline;
