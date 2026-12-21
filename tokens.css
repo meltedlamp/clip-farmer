@@ -1,25 +1,25 @@
 /* Shared design tokens: one palette, one type scale, used by the site, /app, login and the dashboard. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
   /* surfaces */
-  --bg: #110e0c;
-  --bg-raise: #1a1511;
-  --surface: #16120f;
-  --surface-2: #1c1612;
-  --field: #0c0a09;
+  --bg: #ffffff;
+  --bg-raise: #fff7f3;
+  --surface: #ffffff;
+  --surface-2: #fff7f3;
+  --field: #ffffff;
 
   /* text */
-  --text: #f6f1e7;
-  --muted: #d2c3ae;
-  --faint: #ab977f;
+  --text: #1a120e;
+  --muted: #5c4033;
+  --faint: #6a4a38;
 
-  /* gold accent */
-  --sand: #e7c48a;
-  --sand-text: #e7c48a;
-  --on-sand: #1a140e;
-  --line: rgba(231, 196, 138, 0.16);
-  --line-strong: rgba(231, 196, 138, 0.32);
+  /* one orange action */
+  --sand: #ff5a1f;
+  --sand-text: #c43200;
+  --on-sand: #1a120e;
+  --line: rgba(90, 42, 18, 0.14);
+  --line-strong: rgba(90, 42, 18, 0.32);
 
   /* feedback */
   --danger-text: #ffb4a8;

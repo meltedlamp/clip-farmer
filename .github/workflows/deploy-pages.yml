@@ -1,5 +1,7 @@
 # Deploy the public Clip Farmer web app to the existing Cloudflare Pages project.
 # Backend, desktop, installer, and docs stay out of the upload.
+# The live redesigned frontend is the source of truth in git; this workflow must
+# never publish an empty auth-config.js or a loose swarm.js import.
 name: Deploy Cloudflare Pages
 
 on:
@@ -38,23 +40,20 @@ jobs:
           set -euo pipefail
           rm -rf _site
           mkdir -p _site
-          rsync -a \
-            --exclude '.git/' \
-            --exclude '.github/' \
-            --exclude 'desktop/' \
-            --exclude 'installer/' \
-            --exclude 'server/' \
-            --exclude 'supabase/' \
-            --exclude 'tests/' \
-            --exclude 'node_modules/' \
-            --exclude '_site/' \
-            --exclude '*.md' \
-            --exclude '*.txt' \
-            --exclude 'package.json' \
-            --exclude 'package-lock.json' \
-            --exclude 'package*.json' \
-            --exclude 'netlify.toml' \
-            ./ _site/
+
+          # Copy only the public web files. Never stage desktop/, server/,
+          # installer/, supabase/, tests/, .github/, markdown, package files,
+          # or netlify.toml.
+          shopt -s nullglob
+          for path in *.html *.css *.js *.svg version.json _headers _routes.json; do
+            cp -a "$path" _site/
+          done
+          for dir in screens fonts vendor media download; do
+            if [ -d "$dir" ]; then
+              cp -a "$dir" _site/
+            fi
+          done
+
           test ! -d _site/desktop
           test ! -d _site/installer
           test ! -d _site/server
@@ -63,15 +62,101 @@ jobs:
           test ! -d _site/.github
           test ! -d _site/node_modules
           test ! -f _site/package.json
+          test ! -f _site/package-lock.json
           test ! -f _site/netlify.toml
           test ! -f _site/README.md
           test ! -f _site/SWARM_ARCHITECTURE.md
+          test ! -f _site/BUNDLE_README.txt
           test -f _site/index.html
           test -f _site/app.html
           test -f _site/app.js
+          test -f _site/login.html
+          test -f _site/auth.js
           test -f _site/_worker.js
           test -f _site/swarm.js
           test -f _site/auth-config.js
+          test -f _site/_headers
+          test -f _site/_routes.json
+          test -d _site/screens
+          test -d _site/vendor
+          test -d _site/download
+
+      - name: Bundle Pages worker
+        if: steps.secrets.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          npx --yes esbuild _site/_worker.js --bundle --format=esm --outfile=_site/_worker.bundled.js
+          mv _site/_worker.bundled.js _site/_worker.js
+          rm -f _site/swarm.js
+          test -f _site/_worker.js
+          test ! -f _site/swarm.js
+          if grep -q 'from "./swarm.js"' _site/_worker.js || grep -q "from './swarm.js'" _site/_worker.js; then
+            echo "Bundled _site/_worker.js still imports ./swarm.js"
+            exit 1
+          fi
+          node --check _site/_worker.js
+
+      - name: Write auth-config.js
+        if: steps.secrets.outputs.ready == 'true'
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -euo pipefail
+
+          validate_auth_config() {
+            node --input-type=module <<'EOF'
+          import fs from "node:fs";
+          const path = "_site/auth-config.js";
+          if (!fs.existsSync(path)) {
+            console.error("auth-config.js is missing");
+            process.exit(1);
+          }
+          const text = fs.readFileSync(path, "utf8").trim();
+          if (!text) {
+            console.error("auth-config.js is empty");
+            process.exit(1);
+          }
+          if (!text.includes("CLIPFARMER_CONFIG")) {
+            console.error("auth-config.js does not define CLIPFARMER_CONFIG");
+            process.exit(1);
+          }
+          const readField = (name) => {
+            const match = text.match(new RegExp("(?:[\"']" + name + "[\"']|" + name + ")\\s*:\\s*[\"']([^\"']*)[\"']"));
+            return ((match && match[1]) || "").trim();
+          };
+          const url = readField("supabaseUrl");
+          const key = readField("supabaseAnonKey");
+          if (!url.trim() || !key.trim()) {
+            console.error("auth-config.js is still the empty placeholder");
+            process.exit(1);
+          }
+          EOF
+          }
+
+          if [ -n "${SUPABASE_URL:-}" ] && [ -n "${SUPABASE_ANON_KEY:-}" ]; then
+            node --input-type=module <<'EOF'
+          import fs from "node:fs";
+          const url = String(process.env.SUPABASE_URL || "").trim();
+          const key = String(process.env.SUPABASE_ANON_KEY || "").trim();
+          if (!url || !key) {
+            console.error("SUPABASE_URL and SUPABASE_ANON_KEY must both be non-empty");
+            process.exit(1);
+          }
+          const body = "window.CLIPFARMER_CONFIG = { supabaseUrl: " + JSON.stringify(url) + ", supabaseAnonKey: " + JSON.stringify(key) + " };\n";
+          fs.writeFileSync("_site/auth-config.js", body);
+          EOF
+          else
+            echo "SUPABASE_URL or SUPABASE_ANON_KEY is not set; fetching the live auth-config.js"
+            http_code="$(curl -sS -L -o _site/auth-config.js -w "%{http_code}" --max-time 30 "https://clipfarmer-epx.pages.dev/auth-config.js")"
+            if [ "$http_code" != "200" ]; then
+              echo "Live auth-config.js fetch failed with HTTP ${http_code}"
+              exit 1
+            fi
+          fi
+
+          validate_auth_config
+          test -s _site/auth-config.js
 
       - name: Deploy to Cloudflare Pages
         if: steps.secrets.outputs.ready == 'true'
