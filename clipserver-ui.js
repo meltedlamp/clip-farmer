@@ -66,7 +66,7 @@
       setStatus("Checking the clip server…");
       fetch(base + "/health", { cache: "no-store" }).then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
         .then(function (x) {
-          if (x.r.ok && x.j.ok) setStatus("Clip server online · " + x.j.limits.jobs_per_ip_per_day + " cloud requests per day", "ok");
+          if (x.r.ok && x.j.ok) setStatus((x.j.backend === "github-actions" ? "Cloud clip runner ready" : "Clip server online") + " · " + x.j.limits.jobs_per_ip_per_day + " cloud requests per day", "ok");
           else { setStatus(x.j.message || "The clip server is offline right now.", "bad"); healthChecked = false; }
         })
         .catch(function () { setStatus("Couldn't reach the clip server.", "bad"); healthChecked = false; });
@@ -83,14 +83,15 @@
         .then(function (x) {
           if (x.r.status !== 202) { setStatus((x.j && x.j.message) || "Couldn't start that. Try again.", "bad"); go.disabled = false; return; }
           setStatus(x.j.remaining_today + " cloud requests left today", "ok");
-          startJob(x.j.job_id);
+          startJob(x.j.job_id, x.j.backend);
         })
         .catch(function () { setStatus("Couldn't reach the clip server.", "bad"); go.disabled = false; });
     });
 
-    function startJob(id) {
+    function startJob(id, backend) {
       job.hidden = false; clipsEl.innerHTML = ""; extra.innerHTML = ""; steps.innerHTML = ""; picked.hidden = true; shownClips = {};
-      barFill.style.width = "2%"; msg.textContent = "Waiting in line…";
+      barFill.style.width = "2%";
+      msg.textContent = backend === "github-actions" ? "Starting a free cloud clip runner. This usually takes 1–2 minutes…" : "Waiting in line…";
       clearTimeout(pollTimer);
       poll(id);
     }
@@ -113,7 +114,8 @@
     function render(j) {
       barFill.style.width = Math.max(2, j.progress || 0) + "%";
       var m = j.message || "";
-      if (j.status === "queued" && j.queue_position) m = "Waiting in line (" + j.queue_position + " ahead of you incl. yours)…";
+      if (j.status === "queued" && j.backend === "github-actions") m = j.message || "Starting a free cloud clip runner. This usually takes 1–2 minutes…";
+      else if (j.status === "queued" && j.queue_position) m = "Waiting in line (" + j.queue_position + " ahead of you incl. yours)…";
       msg.textContent = m;
       steps.innerHTML = "";
       (j.steps || []).forEach(function (s) { steps.appendChild(el("li", null, s.text)); });
