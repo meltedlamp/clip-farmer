@@ -1,7 +1,8 @@
 /* Clip Farmer web: free AI helpers on Cloudflare Workers AI (free daily allowance of the site's own account).
    Only /api/ai runs here (see _routes.json); every other path is the static site.
    No provider keys exist anywhere: the AI binding is attached to the Pages project.
-   The browser sends only the words of a clip (never video or audio). Nothing is stored.
+   The browser sends only the words of a clip (never video or audio). Chat turns, presence, and errors
+   are logged asynchronously when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set.
    Clip planning, packaging, and source-query cleanup go through the swarm in swarm.js
    (orchestrator, specialists, validators, repair, and a short-lived memory cache). */
 import {
@@ -17,6 +18,16 @@ import {
   swarmHeaderValue,
   watermarkAsked
 } from "./swarm.js";
+import {
+  handleAdmin,
+  handleTelemetryError,
+  handleTelemetryPing,
+  inspectAiOutcome,
+  inspectClipserverOutcome,
+  logChatTurn,
+  logErrorEvent,
+  schedule
+} from "./chat-log.js";
 const MODELS = {
   write: ["@cf/ibm-granite/granite-4.0-h-micro", "@cf/meta/llama-4-scout-17b-16e-instruct"],
   chat: ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/ibm-granite/granite-4.0-h-micro"],
@@ -662,34 +673,63 @@ export default {
     const dl = /^\/download\/(ClipFarmer-(?:Windows|Mac|Linux)\.zip)$/.exec(url.pathname);
     if (dl && DL_PARTS[dl[1]]) return serveDownload(request, env, ctx, dl[1]);
     if (url.pathname === CS_PREFIX || url.pathname.startsWith(CS_PREFIX + "/")) {
-      try { return await handleClipServer(request, env); }
-      catch (e) { return csJson({ error: "relay_error", message: "The relay hit an error." }, 500); }
+      try {
+        const res = await handleClipServer(request, env);
+        schedule(ctx, () => inspectClipserverOutcome(env, request, res.clone()));
+        return res;
+      } catch (e) {
+        const res = csJson({ error: "relay_error", message: "The relay hit an error." }, 500);
+        schedule(ctx, () => inspectClipserverOutcome(env, request, res.clone()));
+        return res;
+      }
     }
+    if (url.pathname === "/api/telemetry/ping") return handleTelemetryPing(request, env, ctx);
+    if (url.pathname === "/api/telemetry/error") return handleTelemetryError(request, env, ctx);
+    if (url.pathname === "/api/admin" || url.pathname.startsWith("/api/admin/")) return handleAdmin(request, env);
     if (url.pathname !== "/api/ai") return env.ASSETS.fetch(request);
-    if (request.method !== "POST") return json({ error: "method" }, 405, { allow: "POST" });
+    const finishAi = (res, body) => {
+      const copy = res.clone();
+      schedule(ctx, async () => {
+        await logChatTurn(env, request, body || {}, copy.clone());
+        await inspectAiOutcome(env, request, body || {}, copy);
+      });
+      return res;
+    };
+    if (request.method !== "POST") return finishAi(json({ error: "method" }, 405, { allow: "POST" }), {});
     const origin = request.headers.get("origin");
-    if ((origin && origin !== url.origin) || request.headers.get("x-clipfarmer") !== "1") return json({ error: "forbidden" }, 403);
-    if (!env.AI) return json({ error: "ai off" }, 503);
+    if ((origin && origin !== url.origin) || request.headers.get("x-clipfarmer") !== "1") return finishAi(json({ error: "forbidden" }, 403), {});
+    if (!env.AI) return finishAi(json({ error: "ai off" }, 503), {});
     const raw = await request.text();
-    if (raw.length > MAX_BODY) return json({ error: "too big" }, 413);
+    if (raw.length > MAX_BODY) return finishAi(json({ error: "too big" }, 413), {});
     let body;
-    try { body = JSON.parse(raw); } catch (e) { return json({ error: "bad json" }, 400); }
+    try { body = JSON.parse(raw); } catch (e) { return finishAi(json({ error: "bad json" }, 400), {}); }
     const task = body && body.task;
-    if (["write", "rate", "chat", "gen_plan", "gen_image", "gen_voice"].indexOf(task) < 0) return json({ error: "unknown task" }, 400);
-    if (!(await allowed(request, task))) return json({ error: "slow down", message: task === "gen_plan" ? "That's all " + CLIPFARMER_LIMITS.GENERATED_CLIPS_PER_DAY + " generated clips for today. It refills at midnight UTC." : "" }, 429, { "retry-after": "60" });
+    if (["write", "rate", "chat", "gen_plan", "gen_image", "gen_voice"].indexOf(task) < 0) return finishAi(json({ error: "unknown task" }, 400), body);
+    if (!(await allowed(request, task))) return finishAi(json({ error: "slow down", message: task === "gen_plan" ? "That's all " + CLIPFARMER_LIMITS.GENERATED_CLIPS_PER_DAY + " generated clips for today. It refills at midnight UTC." : "" }, 429, { "retry-after": "60" }), body);
     try {
-      if (task === "write") return await write(env, body);
-      if (task === "rate") return await rate(env, body);
+      if (task === "write") return finishAi(await write(env, body), body);
+      if (task === "rate") return finishAi(await rate(env, body), body);
       if (task === "gen_plan") {
         const res = await genPlan(env, body);
         if (res.status !== 200) refund(request, task); /* refused or failed requests don't use up a generated clip */
-        return res;
+        return finishAi(res, body);
       }
-      if (task === "gen_image") return await genImage(env, body);
-      if (task === "gen_voice") return await genVoice(env, body);
-      return await chat(env, body);
+      if (task === "gen_image") return finishAi(await genImage(env, body), body);
+      if (task === "gen_voice") return finishAi(await genVoice(env, body), body);
+      return finishAi(await chat(env, body), body);
     } catch (e) {
-      return json({ error: "busy" }, 503);
+      schedule(ctx, () => logErrorEvent(env, {
+        session_id: body && body.sessionId,
+        source: "worker",
+        severity: "critical",
+        code: "exception",
+        route: "/api/ai",
+        message: String(e && e.message || e).slice(0, 240),
+        details: { task },
+        page_path: body && body.pagePath,
+        user_agent: request.headers.get("user-agent")
+      }));
+      return finishAi(json({ error: "busy" }, 503), body);
     }
   }
 };

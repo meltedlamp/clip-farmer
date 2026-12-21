@@ -149,19 +149,115 @@
     var weak = weakDevice();
     return { writer: p.writer, frame: p.frame, hype: p.hype && !weak, sharp: p.sharp && !weak };
   }
+  function visitorId() {
+    try {
+      var id = localStorage.getItem("cf-visitor-id");
+      if (!id) {
+        id = crypto.randomUUID();
+        localStorage.setItem("cf-visitor-id", id);
+      }
+      return id;
+    } catch (error) {
+      return "anonvisitor";
+    }
+  }
+  function guestLabel() {
+    var hex = visitorId().replace(/[^a-fA-F0-9]/g, "").toLowerCase();
+    return "Guest #" + (hex.slice(0, 4) || "0000");
+  }
+  function visitSessionId() {
+    var chat = activeChat();
+    if (chat && chat.id) return chat.id;
+    try {
+      var id = localStorage.getItem("cf-visit-session");
+      if (!id) {
+        id = "visit-" + visitorId();
+        localStorage.setItem("cf-visit-session", id);
+      }
+      return id;
+    } catch (error) {
+      return "visit-" + visitorId();
+    }
+  }
+  function accessToken() {
+    try {
+      var saved = JSON.parse(localStorage.getItem("clipfarmer.supabase.session.v1") || "null");
+      return saved && saved.accessToken ? String(saved.accessToken) : "";
+    } catch (error) {
+      return "";
+    }
+  }
+  function logMeta() {
+    var chat = activeChat();
+    return {
+      sessionId: visitSessionId(),
+      visitorId: visitorId(),
+      visitorLabel: session ? (session.email || guestLabel()) : guestLabel(),
+      title: chat && chat.title ? chat.title : "New chat",
+      pagePath: location.pathname || "/app"
+    };
+  }
+  function apiHeaders() {
+    var headers = { "content-type": "application/json", "x-clipfarmer": "1" };
+    var token = accessToken();
+    if (token) headers.Authorization = "Bearer " + token;
+    return headers;
+  }
+  function sanitizeClientText(value) {
+    return String(value == null ? "" : value)
+      .replace(/(bearer\s+)[a-z0-9._\-+=\/]+/gi, "$1[redacted]")
+      .replace(/\beyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9._-]+\b/g, "[redacted-jwt]")
+      .replace(/\b(sb_secret_|sk-|ghp_|AIza)[A-Za-z0-9._-]+/g, "[redacted-key]")
+      .slice(0, 400);
+  }
+  function reportError(info) {
+    var payload = Object.assign(logMeta(), {
+      message: sanitizeClientText(info && info.message || "Client error"),
+      code: sanitizeClientText(info && info.code || ""),
+      route: (info && info.route) || "/app",
+      kind: (info && info.kind) || "client",
+      severity: (info && info.severity) || "error",
+      stack: sanitizeClientText(info && info.stack || ""),
+      pagePath: location.pathname || "/app"
+    });
+    try {
+      fetch("/api/telemetry/error", {
+        method: "POST",
+        headers: apiHeaders(),
+        body: JSON.stringify(payload),
+        keepalive: true
+      }).catch(function () {});
+    } catch (error) { /* ignore */ }
+  }
+  function sendPing() {
+    if (document.visibilityState && document.visibilityState !== "visible") return;
+    try {
+      fetch("/api/telemetry/ping", {
+        method: "POST",
+        headers: apiHeaders(),
+        body: JSON.stringify(logMeta()),
+        keepalive: true
+      }).catch(function () {});
+    } catch (error) { /* ignore */ }
+  }
   async function askAi(body, ms) {
     var ctrl = new AbortController();
     var timer = window.setTimeout(function () { ctrl.abort(); }, ms || 12000);
     try {
+      var payload = Object.assign({}, body, logMeta());
       var response = await fetch("/api/ai", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-clipfarmer": "1" },
-        body: JSON.stringify(body),
+        headers: apiHeaders(),
+        body: JSON.stringify(payload),
         signal: ctrl.signal
       });
-      if (!response.ok) return null;
+      if (!response.ok) {
+        reportError({ message: "AI helper failed (" + response.status + ")", code: String(response.status), route: "/api/ai", kind: "ai" });
+        return null;
+      }
       return await response.json();
     } catch (error) {
+      reportError({ message: error && error.name === "AbortError" ? "AI helper timed out" : "AI helper network error", code: error && error.name || "network", route: "/api/ai", kind: "ai" });
       return null;
     } finally {
       window.clearTimeout(timer);
@@ -1135,7 +1231,7 @@
 
   function ensureWorker() {
     if (worker) return worker;
-    worker = new Worker("app-worker.js?v=9", { type: "module" });
+    worker = new Worker("app-worker.js?v=10", { type: "module" });
     workerSource = null;
     worker.onmessage = onWorker;
     worker.onerror = function () {
@@ -1342,6 +1438,7 @@
     record = await getClip(id);
     if (!record) return;
     record.rating = got && typeof got.score === "number" ? Object.assign({ state: "done", at: new Date().toISOString() }, got) : { state: "failed" };
+    if (!(got && typeof got.score === "number")) reportError({ message: "Clip rating failed", code: "rate_failed", route: "/api/ai", kind: "ai", severity: "warn" });
     await put("clips", record);
     refreshCards();
   }
@@ -1425,6 +1522,7 @@
   }
 
   async function failJob(text) {
+    reportError({ message: text || "Clip job failed", code: "clip_job", route: "/app", kind: "clip", severity: "error" });
     var current = job;
     if (current && current.ticker) window.clearInterval(current.ticker);
     job = null;
@@ -1874,7 +1972,8 @@
       buffer: buffer,
       count: count,
       name: chosen.name,
-      ai: job.ai
+      ai: job.ai,
+      log: Object.assign(logMeta(), { accessToken: accessToken() })
     }, [buffer]);
     job.ticker = window.setInterval(function () {
       if (!job || !job.ticker) return;
@@ -2063,16 +2162,43 @@
     getClip: getClip,
     clipCard: clipCard,
     ensureWorker: ensureWorker,
-    workerUrl: "app-worker.js?v=9",
+    workerUrl: "app-worker.js?v=10",
+    logMeta: logMeta,
+    apiHeaders: apiHeaders,
+    reportError: reportError,
     isBusy: function () { return busy; },
     setBusy: function (on) { busy = !!on; sendButton.disabled = !!on; },
     forgetUrl: function (id) { if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); } },
     refreshQueue: function () { if (!document.getElementById("view-queue").hidden) paintQueue(); }
   };
 
+  window.addEventListener("error", function (event) {
+    reportError({
+      message: (event && event.message) || "Script error",
+      code: "window_error",
+      kind: "error",
+      stack: event && event.error && event.error.stack
+    });
+  });
+  window.addEventListener("unhandledrejection", function (event) {
+    var reason = event && event.reason;
+    reportError({
+      message: (reason && reason.message) || String(reason || "Unhandled promise rejection"),
+      code: "unhandledrejection",
+      kind: "rejection",
+      stack: reason && reason.stack
+    });
+  });
+  sendPing();
+  window.setInterval(sendPing, 60000);
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") sendPing();
+  });
+
   auth.getSession().then(async function (next) {
     session = next;
     paintProfile();
+    sendPing();
     await refreshCredits();
     chats = await all("chats");
     paintChatList();
@@ -2080,6 +2206,7 @@
     paintThread();
     resumeCloudJobs();
   }).catch(function (error) {
+    reportError({ message: error.message || "Clip Farmer could not open", code: "boot", kind: "boot" });
     var note = document.createElement("p");
     note.className = "note";
     note.textContent = error.message || "Clip Farmer could not open on this browser.";
