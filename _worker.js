@@ -510,6 +510,433 @@ async function csTarget(env, fresh = false) {
   csCache = { at: Date.now(), value };
   return value;
 }
+function csForgetTarget() {
+  csCache = { at: 0, value: null };
+}
+
+const GH_JOB_TTL = 2 * 3600;
+const GH_JOBS_PER_IP = 3;
+const GH_JOBS_PER_DAY = 6;
+const GH_MAX_ZIP = 24 * 1024 * 1024;
+const GH_STARTING = "Starting a free cloud clip runner. This usually takes 1–2 minutes…";
+const GH_RUNNING = "Cloud clipper is working on your request. This can take a few minutes…";
+const GH_STYLES = new Set(["bold", "clean", "none"]);
+const GH_LAYOUTS = new Set(["auto", "fit", "fill", "split"]);
+const GH_ALLOWED_URL = /^https:\/\/((www|m)\.)?(youtube\.com|youtu\.be|twitch\.tv)(\/|$)/i;
+const ghClipCache = new Map();
+
+function csGhConfigured(env) {
+  return !!(env && env.GH_ACTIONS_TOKEN && env.CLIPSERVER_KV);
+}
+function csGhRepo(env) {
+  const repo = String(env.GH_ACTIONS_REPO || "meltedlamp/clip-farmer").trim();
+  return /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo) ? repo : "";
+}
+function csGhRef(env) {
+  const ref = String(env.GH_ACTIONS_REF || "main").trim();
+  return /^[A-Za-z0-9._\/-]{1,200}$/.test(ref) && !ref.includes("..") ? ref : "";
+}
+function csGhHeaders(env) {
+  return {
+    accept: "application/vnd.github+json",
+    authorization: "Bearer " + env.GH_ACTIONS_TOKEN,
+    "user-agent": "clipfarmer-pages-worker",
+    "x-github-api-version": "2022-11-28"
+  };
+}
+function csGhSafeError(status) {
+  if (status === 401 || status === 403) return { error: "fallback_unavailable", message: "The cloud clip runner is not authorized right now. Try again later, or use the desktop app." };
+  if (status === 404) return { error: "fallback_unavailable", message: "The cloud clip runner is not set up on this repository yet." };
+  if (status === 429) return { error: "busy", message: "The cloud clip runner is busy. Try again in a few minutes." };
+  return { error: "fallback_error", message: "The cloud clip runner hit an error. Try again in a few minutes." };
+}
+async function csGhFetch(env, path, init) {
+  const repo = csGhRepo(env);
+  if (!repo || !env.GH_ACTIONS_TOKEN) throw new Error("gh_config");
+  const headers = Object.assign({}, csGhHeaders(env), (init && init.headers) || {});
+  const resp = await fetch("https://api.github.com/repos/" + repo + path, Object.assign({}, init, { headers, redirect: init && init.redirect ? init.redirect : "follow" }));
+  return resp;
+}
+function csCleanPrompt(prompt) {
+  return String(prompt || "").replace(/[\u0000-\u0008\u000b-\u001f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+}
+function csPromptUrlsOk(prompt) {
+  const urls = String(prompt || "").match(/https?:\/\/[^\s]+/gi) || [];
+  for (const raw of urls) {
+    const cleaned = raw.replace(/[).,\]}>"']+$/, "");
+    let url;
+    try { url = new URL(cleaned); } catch { return false; }
+    if (url.username || url.password || url.port) return false;
+    if (!GH_ALLOWED_URL.test(cleaned)) return false;
+  }
+  return true;
+}
+function csValidateGhJob(body) {
+  const prompt = csCleanPrompt(body && body.prompt);
+  if (prompt.length < 3) return { error: "invalid", message: "Please type a longer request." };
+  if (!csPromptUrlsOk(prompt)) return { error: "invalid", message: "Only https YouTube and Twitch links can be clipped." };
+  let count = null;
+  if (body && body.count != null && body.count !== "") {
+    if (!Number.isInteger(body.count) || body.count < 1 || body.count > 5) return { error: "invalid", message: "Clip count must be between 1 and 5." };
+    count = body.count;
+  }
+  const style = typeof (body && body.style) === "string" && body.style ? body.style : "bold";
+  const layout = typeof (body && body.layout) === "string" && body.layout ? body.layout : "auto";
+  if (!GH_STYLES.has(style)) return { error: "invalid", message: "Unknown caption style." };
+  if (!GH_LAYOUTS.has(layout)) return { error: "invalid", message: "Unknown layout." };
+  return { prompt, count, style, layout };
+}
+function csNewJobId() {
+  const bytes = new Uint8Array(6);
+  crypto.getRandomValues(bytes);
+  return [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+function csUtcDay() {
+  return new Date().toISOString().slice(0, 10);
+}
+async function csGhJobGet(env, jobId) {
+  if (!env.CLIPSERVER_KV) return null;
+  return env.CLIPSERVER_KV.get("ghjob:" + jobId, { type: "json" });
+}
+async function csGhJobPut(env, job) {
+  await env.CLIPSERVER_KV.put("ghjob:" + job.job_id, JSON.stringify(job), { expirationTtl: GH_JOB_TTL });
+}
+async function csGhRateOk(env, ip) {
+  const day = csUtcDay();
+  const ipKey = "ghrate:" + day + ":" + ip;
+  const dayKey = "ghday:" + day;
+  const ipUsed = Number(await env.CLIPSERVER_KV.get(ipKey) || 0);
+  const dayUsed = Number(await env.CLIPSERVER_KV.get(dayKey) || 0);
+  if (ipUsed >= GH_JOBS_PER_IP) return { ok: false, error: "daily_limit", message: "You've used all " + GH_JOBS_PER_IP + " cloud clips for today. Try again tomorrow, or use the Clip Farmer desktop app.", remaining_today: 0 };
+  if (dayUsed >= GH_JOBS_PER_DAY) return { ok: false, error: "server_daily_limit", message: "The free cloud clip runner has hit today's limit. Try again tomorrow.", remaining_today: 0 };
+  await env.CLIPSERVER_KV.put(ipKey, String(ipUsed + 1), { expirationTtl: 90000 });
+  await env.CLIPSERVER_KV.put(dayKey, String(dayUsed + 1), { expirationTtl: 90000 });
+  return { ok: true, remaining_today: Math.max(0, GH_JOBS_PER_IP - ipUsed - 1), ipKey, dayKey, ipUsed, dayUsed };
+}
+async function csGhRateRefund(env, rate) {
+  if (!rate || !rate.ok) return;
+  await env.CLIPSERVER_KV.put(rate.ipKey, String(rate.ipUsed), { expirationTtl: 90000 });
+  await env.CLIPSERVER_KV.put(rate.dayKey, String(rate.dayUsed), { expirationTtl: 90000 });
+}
+function csGhHealthBody() {
+  return {
+    ok: true,
+    name: "clipfarmer-server",
+    version: "0.1.0",
+    queue_length: 0,
+    llm: ["rules"],
+    whisper_model: "tiny",
+    backend: "github-actions",
+    limits: { clips_per_job: 5, jobs_per_ip_per_day: GH_JOBS_PER_IP, clip_ttl_seconds: 3600, max_clip_seconds: 58 }
+  };
+}
+async function csGhHealthy(env) {
+  if (!csGhConfigured(env) || !csGhRepo(env) || !csGhRef(env)) return false;
+  try {
+    const resp = await csGhFetch(env, "/actions/workflows/clip-job.yml", { method: "GET", signal: AbortSignal.timeout(8000) });
+    return resp.ok;
+  } catch (e) {
+    return false;
+  }
+}
+function csRewriteJob(job, origin) {
+  const base = origin + CS_PREFIX;
+  const clips = Array.isArray(job.clips) ? job.clips.map((c) => Object.assign({}, c, {
+    url: c && c.file ? base + "/clips/" + c.file : null,
+    thumbnail_url: c && c.thumbnail_file ? base + "/clips/" + c.thumbnail_file : null
+  })) : [];
+  return Object.assign({}, job, { clips, backend: "github-actions" });
+}
+function csGhPublicFromRun(rec, run, origin) {
+  const status = run && run.status;
+  const conclusion = run && run.conclusion;
+  const created = rec.created_at;
+  if (!run || status === "queued" || status === "pending" || status === "waiting" || status === "requested") {
+    return {
+      job_id: rec.job_id, status: "queued", progress: 3, message: GH_STARTING, queue_position: 1,
+      steps: [{ at: created, text: GH_STARTING }], request: rec.request || null, video: null, moments: [], clips: [],
+      blocked: null, error: null, created_at: created, started_at: null, finished_at: null, backend: "github-actions"
+    };
+  }
+  if (status === "in_progress") {
+    return {
+      job_id: rec.job_id, status: "running", progress: 12, message: GH_RUNNING, queue_position: null,
+      steps: [{ at: created, text: GH_STARTING }, { at: run.run_started_at || created, text: GH_RUNNING }],
+      request: rec.request || null, video: null, moments: [], clips: [],
+      blocked: null, error: null, created_at: created, started_at: run.run_started_at || created, finished_at: null, backend: "github-actions"
+    };
+  }
+  if (conclusion === "cancelled") {
+    return {
+      job_id: rec.job_id, status: "cancelled", progress: rec.progress || 0, message: "Cancelled.", queue_position: null,
+      steps: [{ at: created, text: "Cancelled." }], request: rec.request || null, video: null, moments: [], clips: [],
+      blocked: null, error: null, created_at: created, started_at: rec.started_at || null, finished_at: run.updated_at || null, backend: "github-actions"
+    };
+  }
+  return {
+    job_id: rec.job_id, status: "failed", progress: 100, message: "The cloud clip runner stopped before finishing.",
+    queue_position: null, steps: [{ at: created, text: "The cloud clip runner stopped before finishing." }],
+    request: rec.request || null, video: null, moments: [], clips: [], blocked: null,
+    error: { code: conclusion === "timed_out" ? "timeout" : "internal", message: conclusion === "timed_out" ? "This took too long, so the cloud runner stopped." : "The cloud clip runner stopped before finishing." },
+    created_at: created, started_at: rec.started_at || null, finished_at: run.updated_at || null, backend: "github-actions"
+  };
+}
+
+function csU16(b, i) { return b[i] | (b[i + 1] << 8); }
+function csU32(b, i) { return (b[i] | (b[i + 1] << 8) | (b[i + 2] << 16) | (b[i + 3] << 24)) >>> 0; }
+function csFindEocd(bytes) {
+  const min = Math.max(0, bytes.length - 22 - 65535);
+  for (let i = bytes.length - 22; i >= min; i -= 1) {
+    if (csU32(bytes, i) === 0x06054b50) return i;
+  }
+  return -1;
+}
+async function csInflateRaw(bytes) {
+  const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function csExtractZipFile(zipBytes, wanted) {
+  const eocd = csFindEocd(zipBytes);
+  if (eocd < 0) throw new Error("bad_zip");
+  const count = csU16(zipBytes, eocd + 10);
+  let offset = csU32(zipBytes, eocd + 16);
+  const want = String(wanted || "").replace(/^.*\//, "");
+  for (let n = 0; n < count; n += 1) {
+    if (csU32(zipBytes, offset) !== 0x02014b50) throw new Error("bad_zip");
+    const method = csU16(zipBytes, offset + 10);
+    const compSize = csU32(zipBytes, offset + 20);
+    const uncompSize = csU32(zipBytes, offset + 24);
+    const nameLen = csU16(zipBytes, offset + 28);
+    const extraLen = csU16(zipBytes, offset + 30);
+    const commentLen = csU16(zipBytes, offset + 32);
+    const localOff = csU32(zipBytes, offset + 42);
+    const name = new TextDecoder().decode(zipBytes.subarray(offset + 46, offset + 46 + nameLen));
+    offset += 46 + nameLen + extraLen + commentLen;
+    const base = name.replace(/^.*\//, "");
+    if (base !== want && name !== wanted) continue;
+    if (uncompSize > CS_MAX_RESPONSE) throw new Error("too_large");
+    if (csU32(zipBytes, localOff) !== 0x04034b50) throw new Error("bad_zip");
+    const locName = csU16(zipBytes, localOff + 26);
+    const locExtra = csU16(zipBytes, localOff + 28);
+    const dataStart = localOff + 30 + locName + locExtra;
+    const compressed = zipBytes.subarray(dataStart, dataStart + compSize);
+    if (method === 0) return compressed.slice();
+    if (method === 8) return csInflateRaw(compressed);
+    throw new Error("unsupported_zip");
+  }
+  return null;
+}
+function csAllowedArtifactHost(host) {
+  const h = String(host || "").toLowerCase();
+  return h === "github.com" || h.endsWith(".github.com") || h.endsWith(".githubusercontent.com") || h.endsWith(".blob.core.windows.net");
+}
+async function csGhDownloadArtifact(env, artifactId) {
+  const resp = await csGhFetch(env, "/actions/artifacts/" + artifactId + "/zip", { method: "GET", redirect: "manual", signal: AbortSignal.timeout(30000) });
+  let fileResp = resp;
+  if (resp.status >= 300 && resp.status < 400) {
+    const loc = resp.headers.get("location") || "";
+    let next;
+    try { next = new URL(loc); } catch { throw new Error("bad_artifact"); }
+    if (next.protocol !== "https:" || !csAllowedArtifactHost(next.hostname)) throw new Error("bad_artifact");
+    fileResp = await fetch(next.toString(), { method: "GET", redirect: "follow", signal: AbortSignal.timeout(30000) });
+  }
+  if (fileResp.status === 410) return { expired: true };
+  if (!fileResp.ok) throw new Error("artifact_http");
+  const len = Number(fileResp.headers.get("content-length") || 0);
+  if (len > GH_MAX_ZIP) throw new Error("too_large");
+  const buf = new Uint8Array(await fileResp.arrayBuffer());
+  if (buf.length > GH_MAX_ZIP) throw new Error("too_large");
+  return { bytes: buf };
+}
+async function csGhListArtifacts(env, runId) {
+  const resp = await csGhFetch(env, "/actions/runs/" + runId + "/artifacts?per_page=20", { method: "GET", signal: AbortSignal.timeout(10000) });
+  if (!resp.ok) return [];
+  const data = await resp.json();
+  return Array.isArray(data.artifacts) ? data.artifacts : [];
+}
+async function csGhReadStatus(env, rec) {
+  if (rec.public) return rec.public;
+  const arts = await csGhListArtifacts(env, rec.run_id);
+  const statusArt = arts.find((a) => a && a.name === "clipjob-" + rec.job_id + "-status" && !a.expired);
+  if (!statusArt) return null;
+  const zip = await csGhDownloadArtifact(env, statusArt.id);
+  if (zip.expired) return { expired: true };
+  const raw = await csExtractZipFile(zip.bytes, "status.json");
+  if (!raw) return null;
+  const parsed = JSON.parse(new TextDecoder().decode(raw));
+  rec.public = parsed;
+  rec.artifacts = arts.map((a) => ({ id: a.id, name: a.name, expired: !!a.expired }));
+  await csGhJobPut(env, rec);
+  return parsed;
+}
+function csServeBytes(request, bytes, type, filename) {
+  const size = bytes.length;
+  const headers = {
+    "content-type": type,
+    "accept-ranges": "bytes",
+    "cache-control": "private, max-age=3600",
+    "content-disposition": 'inline; filename="clipfarmer-' + filename + '"',
+    "x-content-type-options": "nosniff",
+    "cross-origin-resource-policy": "same-origin",
+    "x-robots-tag": "noindex"
+  };
+  const range = request.headers.get("range");
+  if (range && /^bytes=\d*-\d*$/.test(range)) {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(range);
+    let start = m[1] ? Number(m[1]) : 0;
+    let end = m[2] ? Number(m[2]) : size - 1;
+    if (!m[1] && m[2]) {
+      start = Math.max(0, size - Number(m[2]));
+      end = size - 1;
+    }
+    if (start >= size || end < start) {
+      return new Response(null, { status: 416, headers: Object.assign({ "content-range": "bytes */" + size }, headers) });
+    }
+    end = Math.min(end, size - 1);
+    const slice = bytes.subarray(start, end + 1);
+    headers["content-range"] = "bytes " + start + "-" + end + "/" + size;
+    headers["content-length"] = String(slice.length);
+    return new Response(request.method === "HEAD" ? null : slice, { status: 206, headers });
+  }
+  headers["content-length"] = String(size);
+  return new Response(request.method === "HEAD" ? null : bytes, { status: 200, headers });
+}
+async function csGhFindRunId(env, jobId, hinted) {
+  if (hinted) return hinted;
+  const resp = await csGhFetch(env, "/actions/workflows/clip-job.yml/runs?event=workflow_dispatch&per_page=10", { method: "GET", signal: AbortSignal.timeout(10000) });
+  if (!resp.ok) return null;
+  const data = await resp.json();
+  const runs = Array.isArray(data.workflow_runs) ? data.workflow_runs : [];
+  const hit = runs.find((r) => String(r.display_title || r.name || "").includes(jobId));
+  return hit ? hit.id : null;
+}
+async function csHandleGh(request, env, sub, body, origin, ip) {
+  if (!csGhConfigured(env) || !csGhRepo(env) || !csGhRef(env)) return csJson(CS_OFFLINE, 503);
+
+  if (sub === "/health") {
+    if (!(await csGhHealthy(env))) return csJson({ error: "fallback_unavailable", message: "The cloud clip runner is not ready yet." }, 503);
+    return csJson(csGhHealthBody(), 200);
+  }
+
+  if (sub === "/jobs" && request.method === "POST") {
+    let parsed;
+    try { parsed = JSON.parse(body || "{}"); } catch { return csJson({ error: "bad_json", message: "Send JSON." }, 400); }
+    const checked = csValidateGhJob(parsed);
+    if (checked.error) return csJson(checked, 422);
+    const rate = await csGhRateOk(env, ip || "unknown");
+    if (!rate.ok) return csJson({ error: rate.error, message: rate.message, remaining_today: 0 }, 429);
+    const jobId = csNewJobId();
+    const inputs = { job_id: jobId, prompt: checked.prompt, count: checked.count == null ? "" : String(checked.count), style: checked.style, layout: checked.layout };
+    let dispatch;
+    try {
+      dispatch = await csGhFetch(env, "/actions/workflows/clip-job.yml/dispatches", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ ref: csGhRef(env), inputs, return_run_details: true }),
+        signal: AbortSignal.timeout(15000)
+      });
+    } catch (e) {
+      await csGhRateRefund(env, rate);
+      return csJson(csGhSafeError(0), 503);
+    }
+    if (!(dispatch.status === 200 || dispatch.status === 204)) {
+      await csGhRateRefund(env, rate);
+      return csJson(csGhSafeError(dispatch.status), dispatch.status === 429 ? 429 : 503);
+    }
+    let runId = null;
+    if (dispatch.status === 200) {
+      try {
+        const info = await dispatch.json();
+        runId = info && (info.workflow_run_id || info.id) || null;
+      } catch (e) { runId = null; }
+    }
+    if (!runId) runId = await csGhFindRunId(env, jobId, null);
+    const rec = {
+      job_id: jobId,
+      run_id: runId,
+      ip: ip || "unknown",
+      created_at: new Date().toISOString(),
+      request: { prompt: checked.prompt, count: checked.count, style: checked.style, layout: checked.layout },
+      public: null
+    };
+    await csGhJobPut(env, rec);
+    return csJson({
+      job_id: jobId,
+      status: "queued",
+      queue_position: 1,
+      status_url: origin + CS_PREFIX + "/jobs/" + jobId,
+      remaining_today: rate.remaining_today,
+      poll_every_seconds: 3,
+      backend: "github-actions",
+      message: GH_STARTING
+    }, 202);
+  }
+
+  const jobMatch = /^\/jobs\/([a-f0-9]{12})$/.exec(sub);
+  if (jobMatch) {
+    const rec = await csGhJobGet(env, jobMatch[1]);
+    if (!rec) return csJson({ error: "not_found", message: "That job doesn't exist or has expired." }, 404);
+    if (request.method === "DELETE") {
+      if (rec.ip && ip && rec.ip !== ip) return csJson({ error: "not_found", message: "No such job for you." }, 404);
+      if (rec.run_id) {
+        try { await csGhFetch(env, "/actions/runs/" + rec.run_id + "/cancel", { method: "POST", signal: AbortSignal.timeout(10000) }); } catch (e) { /* best effort */ }
+      }
+      rec.cancelled = true;
+      await csGhJobPut(env, rec);
+      return csJson({ ok: true });
+    }
+    if (rec.cancelled) return csJson(csRewriteJob(csGhPublicFromRun(rec, { status: "completed", conclusion: "cancelled" }, origin), origin));
+    if (!rec.run_id) rec.run_id = await csGhFindRunId(env, rec.job_id, null);
+    if (rec.public) return csJson(csRewriteJob(rec.public, origin));
+    let run = null;
+    if (rec.run_id) {
+      const resp = await csGhFetch(env, "/actions/runs/" + rec.run_id, { method: "GET", signal: AbortSignal.timeout(10000) });
+      if (resp.ok) run = await resp.json();
+    }
+    if (run && run.status === "completed") {
+      try {
+        const finished = await csGhReadStatus(env, rec);
+        if (finished && finished.expired) return csJson({ error: "expired", message: "This clip was deleted after an hour. Make it again." }, 410);
+        if (finished) return csJson(csRewriteJob(finished, origin));
+      } catch (e) { /* fall through to run mapping */ }
+    }
+    return csJson(csRewriteJob(csGhPublicFromRun(rec, run, origin), origin));
+  }
+
+  const clipMatch = /^\/clips\/([a-f0-9]{12})_(\d{1,2})\.(mp4|jpg)$/.exec(sub);
+  if (clipMatch) {
+    const jobId = clipMatch[1];
+    const index = clipMatch[2];
+    const ext = clipMatch[3];
+    const filename = jobId + "_" + index + "." + ext;
+    const cacheKey = filename;
+    if (ghClipCache.has(cacheKey)) return csServeBytes(request, ghClipCache.get(cacheKey), ext === "mp4" ? "video/mp4" : "image/jpeg", filename);
+    const rec = await csGhJobGet(env, jobId);
+    if (!rec) return csJson({ error: "not_found", message: "No such clip." }, 404);
+    if (!rec.run_id) rec.run_id = await csGhFindRunId(env, jobId, null);
+    if (!rec.run_id) return csJson({ error: "not_found", message: "No such clip." }, 404);
+    const arts = rec.artifacts || await csGhListArtifacts(env, rec.run_id);
+    const art = arts.find((a) => a && a.name === "clipjob-" + jobId + "-" + index);
+    if (!art) return csJson({ error: "not_found", message: "No such clip." }, 404);
+    if (art.expired) return csJson({ error: "expired", message: "This clip was deleted after an hour. Make it again." }, 410);
+    let zip;
+    try { zip = await csGhDownloadArtifact(env, art.id); } catch (e) { return csJson({ error: "busy", message: "Couldn't fetch that clip yet." }, 503); }
+    if (zip.expired) return csJson({ error: "expired", message: "This clip was deleted after an hour. Make it again." }, 410);
+    let file;
+    try { file = await csExtractZipFile(zip.bytes, filename); } catch (e) { return csJson({ error: "too_large" }, 502); }
+    if (!file) return csJson({ error: "not_found", message: "No such clip." }, 404);
+    if (ghClipCache.size > 4) ghClipCache.clear();
+    ghClipCache.set(cacheKey, file);
+    return csServeBytes(request, file, ext === "mp4" ? "video/mp4" : "image/jpeg", filename);
+  }
+
+  return csJson({ error: "not_found", message: "Unknown clip server route." }, 404);
+}
+
+function csPrimaryOffline(resp) {
+  const ct = (resp && resp.headers.get("content-type")) || "";
+  return [502, 504, 521, 522, 523, 524, 530].includes(resp.status) || (resp.status === 503 && !ct.includes("application/json")) || (resp.status === 403 && !ct.includes("application/json"));
+}
 function csAllowedUpstream(u, env) {
   let url;
   try { url = new URL(u); } catch { return false; }
@@ -545,6 +972,47 @@ async function csRegister(request, env) {
   await env.CLIPSERVER_KV.put("target", JSON.stringify({ url, token, at: new Date().toISOString() }), { expirationTtl: 1800 });
   csCache = { at: 0, value: null };
   return csJson({ ok: true });
+}
+
+async function csProxyPrimary(request, env, url, sub, body, swarmNote) {
+  const target = await csTarget(env);
+  if (!target || !target.url || !csAllowedUpstream(target.url + "/", env)) return { offline: true };
+
+  const headers = new Headers({
+    "x-relay-token": target.token,
+    "x-client-ip": request.headers.get("cf-connecting-ip") || "",
+    "x-public-base": url.origin + CS_PREFIX,
+    "accept": request.headers.get("accept") || "*/*",
+  });
+  if (body) headers.set("content-type", "application/json");
+  const range = request.headers.get("range");
+  if (range && sub.startsWith("/clips/") && /^bytes=\d*-\d*$/.test(range)) headers.set("range", range);
+
+  let resp;
+  try {
+    resp = await fetch(target.url + sub, {
+      method: request.method, headers, body, redirect: "manual",
+      signal: AbortSignal.timeout(sub.startsWith("/clips/") ? 60000 : 20000),
+    });
+  } catch (e) {
+    csCache = { at: 0, value: null };
+    return { offline: true };
+  }
+  const ct = resp.headers.get("content-type") || "";
+  if (csPrimaryOffline(resp)) {
+    csCache = { at: 0, value: null };
+    return { offline: true };
+  }
+  if (resp.status >= 300 && resp.status < 400) return { response: csJson({ error: "bad_upstream" }, 502) };
+  const len = Number(resp.headers.get("content-length") || 0);
+  if (len > CS_MAX_RESPONSE) return { response: csJson({ error: "too_large" }, 502) };
+
+  const out = new Headers({ "x-content-type-options": "nosniff", "x-robots-tag": "noindex" });
+  if (swarmNote) out.set("x-cf-swarm", swarmNote);
+  for (const h of CS_PASS_HEADERS) { const v = resp.headers.get(h); if (v) out.set(h, v); }
+  if (ct.includes("application/json")) out.set("cache-control", "no-store");
+  if (sub.startsWith("/clips/")) out.set("cross-origin-resource-policy", "same-origin");
+  return { response: new Response(request.method === "HEAD" ? null : resp.body, { status: resp.status, headers: out }), status: resp.status };
 }
 
 async function handleClipServer(request, env) {
@@ -593,44 +1061,22 @@ async function handleClipServer(request, env) {
     body = JSON.stringify(clean);
   }
 
-  const target = await csTarget(env);
-  if (!target || !target.url || !csAllowedUpstream(target.url + "/", env)) return csJson(CS_OFFLINE, 503);
-
-  const headers = new Headers({
-    "x-relay-token": target.token,
-    "x-client-ip": request.headers.get("cf-connecting-ip") || "",
-    "x-public-base": url.origin + CS_PREFIX,
-    "accept": request.headers.get("accept") || "*/*",
-  });
-  if (body) headers.set("content-type", "application/json");
-  const range = request.headers.get("range");
-  if (range && sub.startsWith("/clips/") && /^bytes=\d*-\d*$/.test(range)) headers.set("range", range);
-
-  let resp;
-  try {
-    resp = await fetch(target.url + sub, {
-      method: request.method, headers, body, redirect: "manual",
-      signal: AbortSignal.timeout(sub.startsWith("/clips/") ? 60000 : 20000),
-    });
-  } catch (e) {
-    csCache = { at: 0, value: null };
+  const ip = request.headers.get("cf-connecting-ip") || "";
+  const ghReady = csGhConfigured(env);
+  if (ghReady) csForgetTarget();
+  const primary = await csProxyPrimary(request, env, url, sub, body, swarmNote);
+  if (primary && primary.response) {
+    const miss = primary.status === 404 || primary.status === 410;
+    if (!(ghReady && miss && (sub.startsWith("/jobs/") || sub.startsWith("/clips/")))) return primary.response;
+  } else if (!ghReady) {
     return csJson(CS_OFFLINE, 503);
   }
-  const ct = resp.headers.get("content-type") || "";
-  if ([502, 504, 521, 522, 523, 524, 530].includes(resp.status) || (resp.status === 503 && !ct.includes("application/json")) || resp.status === 403 && !ct.includes("application/json")) {
-    csCache = { at: 0, value: null };
-    return csJson(CS_OFFLINE, 503);
-  }
-  if (resp.status >= 300 && resp.status < 400) return csJson({ error: "bad_upstream" }, 502);
-  const len = Number(resp.headers.get("content-length") || 0);
-  if (len > CS_MAX_RESPONSE) return csJson({ error: "too_large" }, 502);
 
-  const out = new Headers({ "x-content-type-options": "nosniff", "x-robots-tag": "noindex" });
-  if (swarmNote) out.set("x-cf-swarm", swarmNote);
-  for (const h of CS_PASS_HEADERS) { const v = resp.headers.get(h); if (v) out.set(h, v); }
-  if (ct.includes("application/json")) out.set("cache-control", "no-store");
-  if (sub.startsWith("/clips/")) out.set("cross-origin-resource-policy", "same-origin");
-  return new Response(request.method === "HEAD" ? null : resp.body, { status: resp.status, headers: out });
+  const gh = await csHandleGh(request, env, sub, body, url.origin, ip);
+  if (!swarmNote) return gh;
+  const headers = new Headers(gh.headers);
+  headers.set("x-cf-swarm", swarmNote);
+  return new Response(gh.body, { status: gh.status, headers });
 }
 // ===== end clipserver relay =====
 

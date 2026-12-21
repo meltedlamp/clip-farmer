@@ -1702,7 +1702,10 @@
     message.status = job.status || message.status;
     message.progress = Math.max(message.progress || 0, job.progress || 0);
     message.text = job.message || message.text;
-    if (job.status === "queued" && job.queue_position) {
+    if (job.backend) message.backend = job.backend;
+    if (job.status === "queued" && job.backend === "github-actions") {
+      message.text = job.message || "Starting a free cloud clip runner. This usually takes 1–2 minutes…";
+    } else if (job.status === "queued" && job.queue_position) {
       message.text = "Waiting in line (" + job.queue_position + " ahead, including this one)…";
     }
     if (job.video) message.video = job.video;
@@ -1824,7 +1827,10 @@
     }
     message.jobId = got.payload.job_id;
     message.status = "queued";
-    message.text = "Got it. Finding the video and making the clips…";
+    message.backend = got.payload.backend || "";
+    message.text = got.payload.backend === "github-actions"
+      ? "Starting a free cloud clip runner. This usually takes 1–2 minutes…"
+      : "Got it. Finding the video and making the clips…";
     if (typeof got.payload.remaining_today === "number") {
       message.text += " " + got.payload.remaining_today + " cloud requests left today.";
     }
