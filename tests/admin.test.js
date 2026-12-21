@@ -186,6 +186,51 @@ test("telemetry ping and error endpoints validate input and stay non-blocking", 
   }
 });
 
+test("GitHub Actions clipserver fallback failures are logged", async () => {
+  const writes = [];
+  const env = {
+    GH_ACTIONS_TOKEN: "ghp_test_token_do_not_leak_0123456789",
+    CLIPSERVER_KV: {
+      store: new Map(),
+      async get() { return null; },
+      async put(key, value) { this.store.set(key, value); },
+      async delete(key) { this.store.delete(key); }
+    },
+    SUPABASE_URL: "https://vrahzmiypyqytoeplfrc.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "service-role-test"
+  };
+  const prev = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const href = String(url);
+    writes.push({ href, method: (init && init.method) || "GET", body: init && init.body });
+    if (href.includes("api.github.com") && href.includes("/dispatches")) {
+      return new Response(JSON.stringify({ message: "Bad credentials" }), { status: 401, headers: { "content-type": "application/json" } });
+    }
+    if (href.includes("/rest/v1/chat_sessions") && (!init || !init.method || init.method === "GET")) return jsonResponse([]);
+    if (href.includes("/rest/v1/")) return jsonResponse([], 201);
+    return jsonResponse({});
+  };
+  const ctx = waitCtx();
+  try {
+    const res = await worker.fetch(new Request("https://clipfarmer-epx.pages.dev/api/clipserver/jobs", {
+      method: "POST",
+      headers: { origin: "https://clipfarmer-epx.pages.dev", "content-type": "application/json", "cf-connecting-ip": "203.0.113.44" },
+      body: JSON.stringify({ prompt: "make 1 clip from https://youtu.be/dQw4w9wgGcQ" })
+    }), env, ctx);
+    assert.equal(res.status, 503);
+    const body = await res.json();
+    assert.equal(body.error, "fallback_unavailable");
+    await ctx.flush();
+    const errorWrite = writes.find((item) => item.href.includes("/rest/v1/error_events") && item.body);
+    assert.ok(errorWrite);
+    assert.match(errorWrite.body, /"source":"clipserver"/);
+    assert.match(errorWrite.body, /fallback_unavailable/);
+    assert.equal(errorWrite.body.includes("ghp_test_token"), false);
+  } finally {
+    globalThis.fetch = prev;
+  }
+});
+
 test("AI logging never delays the response when Supabase is down", async () => {
   const env = {
     AI: {

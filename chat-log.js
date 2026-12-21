@@ -446,16 +446,24 @@ export async function inspectClipserverOutcome(env, request, response) {
   if (/json/.test(type)) {
     try { payload = await response.clone().json(); } catch (e) { payload = null; }
   }
-  const code = payload && payload.error;
+  const code = payload && (typeof payload.error === "string" ? payload.error : (payload.error && payload.error.code) || payload.error);
   const offline = code === "server_offline" || response.status === 503;
-  if (response.status >= 400 || offline) {
+  const failedJob = payload && payload.status === "failed";
+  const backend = payload && payload.backend ? payload.backend : (String(code || "").indexOf("fallback") === 0 ? "github-actions" : null);
+  if (response.status >= 400 || offline || failedJob) {
+    const jobMessage = payload && payload.error && typeof payload.error === "object" ? payload.error.message : null;
     await logErrorEvent(env, {
       source: "clipserver",
-      severity: offline || response.status >= 500 ? "error" : "warn",
-      code: code || String(response.status),
+      severity: offline || failedJob || response.status >= 500 ? "error" : "warn",
+      code: code || (failedJob ? "job_failed" : String(response.status)),
       route: url.pathname,
-      message: (payload && (payload.message || payload.error)) || ("Clip server request failed with " + response.status),
-      details: { status: response.status },
+      message: (payload && (payload.message || jobMessage || (typeof payload.error === "string" ? payload.error : ""))) || ("Clip server request failed with " + response.status),
+      details: {
+        status: response.status,
+        backend: backend,
+        job_id: payload && payload.job_id || null,
+        job_status: payload && payload.status || null
+      },
       page_path: "/app",
       user_agent: request.headers.get("user-agent")
     });

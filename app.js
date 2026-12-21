@@ -1745,8 +1745,24 @@
           if (!got.response.ok) {
             message.text = (got.body && (got.body.message || (got.body.detail && got.body.detail.message))) || "Lost track of that request.";
             message.status = "failed";
+            reportError({
+              message: message.text,
+              code: (got.body && got.body.error) || String(got.response.status || "clipserver"),
+              route: "/api/clipserver/jobs/" + message.jobId,
+              kind: "clipserver",
+              severity: "error"
+            });
           } else {
             applyCloudJob(message, got.body);
+            if (got.body && got.body.status === "failed") {
+              reportError({
+                message: (got.body.error && got.body.error.message) || got.body.message || "Cloud clip job failed",
+                code: (got.body.error && got.body.error.code) || "job_failed",
+                route: "/api/clipserver/jobs/" + message.jobId,
+                kind: "clipserver",
+                severity: "error"
+              });
+            }
           }
           saveChat(chat);
           if (activeId === chatId) updateCloudCard(message);
@@ -1820,6 +1836,13 @@
         ? "Paste the full link and say how many clips, like “make 2 clips”."
         : "The clip server is offline right now. Try again in a few minutes, or save the video and press Pick a video. The desktop app can take the link too.");
       message.errorText = "";
+      reportError({
+        message: message.text,
+        code: (got.payload && got.payload.error) || String(got.response.status || "clipserver"),
+        route: "/api/clipserver/jobs",
+        kind: "clipserver",
+        severity: "error"
+      });
       await saveChat(chat);
       updateCloudCard(message);
       syncBusy();
