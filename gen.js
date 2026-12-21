@@ -59,7 +59,9 @@
     var ctl = new AbortController();
     var timer = setTimeout(function () { ctl.abort(); }, ms || 30000);
     try {
-      var res = await fetch("/api/ai", { method: "POST", headers: { "content-type": "application/json", "x-clipfarmer": "1" }, body: JSON.stringify(body), signal: ctl.signal });
+      var meta = App.logMeta ? App.logMeta() : {};
+      var headers = App.apiHeaders ? App.apiHeaders() : { "content-type": "application/json", "x-clipfarmer": "1" };
+      var res = await fetch("/api/ai", { method: "POST", headers: headers, body: JSON.stringify(Object.assign({}, body, meta)), signal: ctl.signal });
       var type = res.headers.get("content-type") || "";
       if (res.ok && binary && !/json/.test(type)) return { ok: true, blob: await res.blob() };
       var data = {};
@@ -342,6 +344,7 @@
       markUsed();
         paintOptions();
       note = got.error === "allowance" ? "The free AI is out of juice for today" : "The free AI is busy right now";
+      if (App.reportError) App.reportError({ message: note, code: got.error || "gen_plan", route: "/api/ai", kind: "ai", severity: "warn" });
       return note + ", so I'll make a basic version with simple backgrounds and my own script. You can edit every line before you download.";
     });
     if (!plan) { running = null; App.setBusy(false); return; }

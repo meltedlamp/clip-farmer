@@ -74,6 +74,10 @@ jobs:
           test -f _site/auth.js
           test -f _site/_worker.js
           test -f _site/swarm.js
+          test -f _site/chat-log.js
+          test -f _site/admin.html
+          test -f _site/admin.js
+          test -f _site/admin.css
           test -f _site/auth-config.js
           test -f _site/_headers
           test -f _site/_routes.json
@@ -87,11 +91,16 @@ jobs:
           set -euo pipefail
           npx --yes esbuild _site/_worker.js --bundle --format=esm --outfile=_site/_worker.bundled.js
           mv _site/_worker.bundled.js _site/_worker.js
-          rm -f _site/swarm.js
+          rm -f _site/swarm.js _site/chat-log.js
           test -f _site/_worker.js
           test ! -f _site/swarm.js
+          test ! -f _site/chat-log.js
           if grep -q 'from "./swarm.js"' _site/_worker.js || grep -q "from './swarm.js'" _site/_worker.js; then
             echo "Bundled _site/_worker.js still imports ./swarm.js"
+            exit 1
+          fi
+          if grep -q 'from "./chat-log.js"' _site/_worker.js || grep -q "from './chat-log.js'" _site/_worker.js; then
+            echo "Bundled _site/_worker.js still imports ./chat-log.js"
             exit 1
           fi
           node --check _site/_worker.js

@@ -47846,10 +47846,21 @@ async function aiWrite(moments, words) {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 9e3);
   try {
+    const log = self.clipLog || {};
+    const headers = { "content-type": "application/json", "x-clipfarmer": "1" };
+    if (log.accessToken) headers.Authorization = "Bearer " + log.accessToken;
     const r = await fetch("/api/ai", {
       method: "POST",
-      headers: { "content-type": "application/json", "x-clipfarmer": "1" },
-      body: JSON.stringify({ task: "write", clips }),
+      headers,
+      body: JSON.stringify({
+        task: "write",
+        clips,
+        sessionId: log.sessionId,
+        visitorId: log.visitorId,
+        visitorLabel: log.visitorLabel,
+        title: log.title,
+        pagePath: log.pagePath || "/app"
+      }),
       signal: ctrl.signal
     });
     if (!r.ok) return null;
@@ -47872,6 +47883,7 @@ async function aiWrite(moments, words) {
 async function runJob(message) {
   const { jobId, buffer, count } = message;
   const ai = message.ai || {};
+  self.clipLog = message.log || {};
   self.currentJob = jobId;
   const started = Date.now();
   const helpersUsed = { sharp: false, hype: false, frame: 0, writer: false };
