@@ -197,10 +197,58 @@
       pagePath: location.pathname || "/app"
     };
   }
-  function apiHeaders() {
+  var BYOK_STORE = "cf-byok";
+  var BYOK_PROVIDERS = [
+    { id: "cloudflare", name: "Free (Cloudflare AI)", hint: "Default. No key needed." },
+    { id: "claude", name: "Claude", hint: "Anthropic Messages API" },
+    { id: "chatgpt", name: "ChatGPT", hint: "OpenAI Chat Completions API" },
+    { id: "gemini", name: "Gemini", hint: "Google AI Studio, free or paid key" },
+    { id: "perplexity", name: "Perplexity", hint: "Perplexity Chat Completions API" },
+    { id: "grok", name: "Grok", hint: "xAI Chat Completions API" }
+  ];
+  function byokState() {
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(BYOK_STORE) || "{}") || {}; } catch (error) { saved = {}; }
+    var keys = saved.keys && typeof saved.keys === "object" ? saved.keys : {};
+    var tasks = saved.tasks && typeof saved.tasks === "object" ? saved.tasks : {};
+    return {
+      active: typeof saved.active === "string" ? saved.active : "cloudflare",
+      mode: saved.mode === "per-task" ? "per-task" : "all",
+      keys: keys,
+      tasks: {
+        chat: tasks.chat || saved.active || "cloudflare",
+        swarm: tasks.swarm || saved.active || "cloudflare",
+        rate: tasks.rate || saved.active || "cloudflare"
+      }
+    };
+  }
+  function saveByok(next) {
+    try { localStorage.setItem(BYOK_STORE, JSON.stringify(next)); } catch (error) { /* ignore */ }
+  }
+  function byokBucket(task) {
+    if (task === "chat" || task === "byok_test") return "chat";
+    if (task === "rate") return "rate";
+    return "swarm";
+  }
+  function byokForTask(task) {
+    var state = byokState();
+    var provider = state.mode === "per-task" ? state.tasks[byokBucket(task)] : state.active;
+    if (!provider || provider === "cloudflare") return { provider: "cloudflare", key: "" };
+    var key = String(state.keys[provider] || "").trim();
+    if (!key) return { provider: "cloudflare", key: "" };
+    return { provider: provider, key: key };
+  }
+  function apiHeaders(task) {
     var headers = { "content-type": "application/json", "x-clipfarmer": "1" };
     var token = accessToken();
     if (token) headers.Authorization = "Bearer " + token;
+    if (task) {
+      var byok = byokForTask(task);
+      if (byok.key) {
+        headers["x-cf-ai-provider"] = byok.provider;
+        headers["x-cf-ai-key"] = byok.key;
+      }
+    }
     return headers;
   }
   function sanitizeClientText(value) {
@@ -242,12 +290,14 @@
   }
   async function askAi(body, ms) {
     var ctrl = new AbortController();
-    var timer = window.setTimeout(function () { ctrl.abort(); }, ms || 12000);
+    var wait = ms || 12000;
+    if (byokForTask(body && body.task).key) wait = Math.max(wait, 25000);
+    var timer = window.setTimeout(function () { ctrl.abort(); }, wait);
     try {
       var payload = Object.assign({}, body, logMeta());
       var response = await fetch("/api/ai", {
         method: "POST",
-        headers: apiHeaders(),
+        headers: apiHeaders(body && body.task),
         body: JSON.stringify(payload),
         signal: ctrl.signal
       });
@@ -671,7 +721,158 @@
       row.append(box, text);
       list.appendChild(row);
     });
-    host.append(limits, helpersHead, helpersNote, list, theme, account, desktop);
+    var rolesHead = document.createElement("h3");
+    rolesHead.textContent = "Clip planning roles";
+    var rolesNote = document.createElement("p");
+    rolesNote.className = "roles-note";
+    rolesNote.textContent = "When you generate or package a clip, Analyst, Researcher, and Trend Scout help with the story, facts, and hook. They run on free Cloudflare AI unless you add a key below, and they skip extra work when it is not needed.";
+    host.append(limits, helpersHead, helpersNote, list, rolesHead, rolesNote, byokPanel(), theme, account, desktop);
+  }
+
+  function byokPanel() {
+    var wrap = document.createElement("div");
+    wrap.className = "byok-panel";
+    var head = document.createElement("h3");
+    head.textContent = "AI Providers / BYOK";
+    var note = document.createElement("p");
+    note.textContent = "Free Cloudflare AI stays the default. Keys stay in this browser only. They are sent on a private request header when you use chat, clip planning, or ratings, and they are never stored on the server.";
+    var state = byokState();
+    var modeRow = document.createElement("div");
+    modeRow.className = "byok-mode";
+    [["all", "Use one provider for everything"], ["per-task", "Pick a provider per task"]].forEach(function (item) {
+      var label = document.createElement("label");
+      var radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "byok-mode";
+      radio.checked = state.mode === item[0];
+      radio.addEventListener("change", function () {
+        var next = byokState();
+        next.mode = item[0];
+        saveByok(next);
+        paintSettings();
+      });
+      label.append(radio, document.createTextNode(" " + item[1]));
+      modeRow.appendChild(label);
+    });
+    wrap.append(head, note, modeRow);
+    if (state.mode === "all") wrap.appendChild(providerSelect("Active provider", state.active, function (value) {
+      var next = byokState();
+      next.active = value;
+      saveByok(next);
+      paintSettings();
+    }));
+    else {
+      wrap.appendChild(providerSelect("Chat", state.tasks.chat, function (value) {
+        var next = byokState();
+        next.tasks.chat = value;
+        saveByok(next);
+      }));
+      wrap.appendChild(providerSelect("Clip planning", state.tasks.swarm, function (value) {
+        var next = byokState();
+        next.tasks.swarm = value;
+        saveByok(next);
+      }));
+      wrap.appendChild(providerSelect("Ratings", state.tasks.rate, function (value) {
+        var next = byokState();
+        next.tasks.rate = value;
+        saveByok(next);
+      }));
+    }
+    BYOK_PROVIDERS.filter(function (item) { return item.id !== "cloudflare"; }).forEach(function (item) {
+      wrap.appendChild(providerKeyRow(item, state));
+    });
+    return wrap;
+  }
+
+  function providerSelect(labelText, value, onChange) {
+    var row = document.createElement("label");
+    row.className = "byok-select";
+    var span = document.createElement("span");
+    span.textContent = labelText;
+    var select = document.createElement("select");
+    BYOK_PROVIDERS.forEach(function (item) {
+      var option = document.createElement("option");
+      option.value = item.id;
+      option.textContent = item.name;
+      if (item.id === value) option.selected = true;
+      select.appendChild(option);
+    });
+    select.addEventListener("change", function () { onChange(select.value); });
+    row.append(span, select);
+    return row;
+  }
+
+  function providerKeyRow(item, state) {
+    var row = document.createElement("div");
+    row.className = "byok-key";
+    var title = document.createElement("strong");
+    title.textContent = item.name;
+    var hint = document.createElement("small");
+    hint.textContent = item.hint + (state.keys[item.id] ? " · saved in this browser" : "");
+    var input = document.createElement("input");
+    input.type = "password";
+    input.autocomplete = "off";
+    input.spellcheck = false;
+    input.placeholder = state.keys[item.id] ? "Saved key hidden" : "Paste API key";
+    input.setAttribute("aria-label", item.name + " API key");
+    var actions = document.createElement("div");
+    actions.className = "byok-actions";
+    var save = document.createElement("button");
+    save.type = "button";
+    save.textContent = "Save";
+    save.addEventListener("click", function () {
+      var next = byokState();
+      var value = input.value.trim();
+      if (!value) return;
+      next.keys[item.id] = value;
+      saveByok(next);
+      paintSettings();
+    });
+    var clear = document.createElement("button");
+    clear.type = "button";
+    clear.textContent = "Clear";
+    clear.addEventListener("click", function () {
+      var next = byokState();
+      delete next.keys[item.id];
+      if (next.active === item.id) next.active = "cloudflare";
+      ["chat", "swarm", "rate"].forEach(function (task) {
+        if (next.tasks[task] === item.id) next.tasks[task] = "cloudflare";
+      });
+      saveByok(next);
+      paintSettings();
+    });
+    var test = document.createElement("button");
+    test.type = "button";
+    test.textContent = "Test";
+    var status = document.createElement("p");
+    status.className = "byok-status";
+    status.setAttribute("role", "status");
+    test.addEventListener("click", async function () {
+      var key = input.value.trim() || String(byokState().keys[item.id] || "");
+      if (!key) {
+        status.textContent = "Paste a key first.";
+        return;
+      }
+      status.textContent = "Testing…";
+      test.disabled = true;
+      try {
+        var headers = { "content-type": "application/json", "x-clipfarmer": "1", "x-cf-ai-provider": item.id, "x-cf-ai-key": key };
+        var response = await fetch("/api/ai", {
+          method: "POST",
+          headers: headers,
+          body: JSON.stringify(Object.assign({ task: "byok_test" }, logMeta()))
+        });
+        var data = {};
+        try { data = await response.json(); } catch (error) { data = {}; }
+        status.textContent = data.message || (response.ok ? item.name + " key works." : item.name + " didn't accept that key.");
+      } catch (error) {
+        status.textContent = "Couldn't reach the tester. Try again.";
+      }
+      test.disabled = false;
+    });
+    actions.append(save, clear, test);
+    row.append(title, hint, input, actions, status);
+    return row;
   }
 
   var STEP_ORDER = ["read", "audio", "model", "transcribe", "moments", "edit"];
@@ -1231,7 +1432,7 @@
 
   function ensureWorker() {
     if (worker) return worker;
-    worker = new Worker("app-worker.js?v=10", { type: "module" });
+    worker = new Worker("app-worker.js?v=11", { type: "module" });
     workerSource = null;
     worker.onmessage = onWorker;
     worker.onerror = function () {
@@ -1821,7 +2022,7 @@
     try {
       var response = await fetch("/api/clipserver/jobs", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: apiHeaders("discover"),
         body: JSON.stringify(body)
       });
       var payload = {};
@@ -1901,7 +2102,8 @@
         var chatNow = activeChat();
         var history = (chatNow ? chatNow.messages : []).filter(function (m) { return (m.role === "user" || m.kind === "note") && m.text && !m.typing; }).slice(-10).map(function (m) { return { role: m.role === "user" ? "user" : "assistant", text: m.text }; });
         var got = await askAi({ task: "chat", messages: history, facts: { guest: LIMITS.GUEST_CLIPS_PER_DAY, signedIn: LIMITS.SIGNED_IN_CLIPS_PER_DAY, left: Math.max(0, credit.remaining), maxMinutes: LIMITS.MAX_VIDEO_MINUTES, maxMb: LIMITS.MAX_FILE_MB } }, 15000);
-        return got && got.reply ? got.reply : chatReply(trimmed);
+        if (got && got.reply) return got.note ? got.reply + " (" + got.note + ")" : got.reply;
+        return chatReply(trimmed);
       });
       return;
     }
@@ -2002,7 +2204,7 @@
       count: count,
       name: chosen.name,
       ai: job.ai,
-      log: Object.assign(logMeta(), { accessToken: accessToken() })
+      log: Object.assign(logMeta(), { accessToken: accessToken(), byok: byokForTask("write") })
     }, [buffer]);
     job.ticker = window.setInterval(function () {
       if (!job || !job.ticker) return;
@@ -2191,7 +2393,8 @@
     getClip: getClip,
     clipCard: clipCard,
     ensureWorker: ensureWorker,
-    workerUrl: "app-worker.js?v=10",
+    workerUrl: "app-worker.js?v=11",
+    byokForTask: byokForTask,
     logMeta: logMeta,
     apiHeaders: apiHeaders,
     reportError: reportError,

@@ -78,7 +78,7 @@
       var prompt = input.value.trim();
       if (prompt.length < 3) { setStatus("Type a bit more, like a creator's name and what you want.", "bad"); input.focus(); return; }
       go.disabled = true; setStatus("Sending…");
-      fetch(base + "/jobs", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ prompt: prompt, count: Number(count.value) }) })
+      fetch(base + "/jobs", { method: "POST", headers: (window.CFApp && CFApp.apiHeaders ? CFApp.apiHeaders("discover") : { "Content-Type": "application/json" }), body: JSON.stringify({ prompt: prompt, count: Number(count.value) }) })
         .then(function (r) { return r.json().then(function (j) { return { r: r, j: j }; }); })
         .then(function (x) {
           if (x.r.status !== 202) { setStatus((x.j && x.j.message) || "Couldn't start that. Try again.", "bad"); go.disabled = false; return; }

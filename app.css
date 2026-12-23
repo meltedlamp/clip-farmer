@@ -542,6 +542,30 @@ textarea::placeholder, input::placeholder { color: var(--faint); opacity: 1; }
 .ai-helper strong { font-size: 15px; }
 .ai-helper small { color: var(--muted); font-size: 13px; }
 .ai-helper .ai-about { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+.roles-note { color: var(--muted); font-size: 14px; }
+.byok-panel { display: grid; gap: 12px; margin: 8px 0 22px; }
+.byok-mode { display: grid; gap: 8px; }
+.byok-mode label, .byok-select { display: flex; gap: 10px; align-items: center; min-height: 44px; }
+.byok-mode input { accent-color: var(--sand); width: 18px; height: 18px; }
+.byok-select { justify-content: space-between; flex-wrap: wrap; }
+.byok-select select, .byok-key input {
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.byok-key { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; }
+.byok-key small, .byok-status { color: var(--muted); font-size: 13px; }
+.byok-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.byok-actions button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--card);
+}
+.byok-actions button:hover { border-color: var(--sand); }
 .rating { margin: 8px 0 4px; font-size: 14px; }
 .rating-badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-weight: 600; background: linear-gradient(90deg, #7b2ff7, #f107a3); color: #fff; margin-right: 8px; }
 .rating-badge.low { background: #4a4458; }

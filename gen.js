@@ -60,7 +60,7 @@
     var timer = setTimeout(function () { ctl.abort(); }, ms || 30000);
     try {
       var meta = App.logMeta ? App.logMeta() : {};
-      var headers = App.apiHeaders ? App.apiHeaders() : { "content-type": "application/json", "x-clipfarmer": "1" };
+      var headers = App.apiHeaders ? App.apiHeaders(body && body.task) : { "content-type": "application/json", "x-clipfarmer": "1" };
       var res = await fetch("/api/ai", { method: "POST", headers: headers, body: JSON.stringify(Object.assign({}, body, meta)), signal: ctl.signal });
       var type = res.headers.get("content-type") || "";
       if (res.ok && binary && !/json/.test(type)) return { ok: true, blob: await res.blob() };
@@ -330,13 +330,15 @@
     App.setBusy(true);
     running = { msg: null };
     await App.converse(text, async function () {
-      var got = await api({ task: "gen_plan", idea: ask.idea, style: ask.style, seconds: ask.seconds }, 40000);
+      var got = await api({ task: "gen_plan", idea: ask.idea, style: ask.style, seconds: ask.seconds }, 55000);
       if (got.ok && got.scenes && got.scenes.length >= 3) {
         plan = got;
         markUsed();
         paintOptions();
         var secs = ask.seconds;
-        return (got.softened ? "I made it family friendly and kept real people out of the pictures. " : "") + "Here's the plan: \u201c" + got.title + "\u201d, " + got.scenes.length + " scenes, about " + secs + " seconds, " + STYLES[got.style || ask.style].name.toLowerCase() + " style" + (voice === "none" ? ", captions only." : ", voiced by " + VOICES[voice].split(" (")[0] + ".") + " Painting the scenes now.";
+        var roles = Array.isArray(got.roles) && got.roles.length ? " Planning used " + got.roles.join(", ") + "." : "";
+        var fallback = got.note ? " " + got.note : "";
+        return (got.softened ? "I made it family friendly and kept real people out of the pictures. " : "") + "Here's the plan: \u201c" + got.title + "\u201d, " + got.scenes.length + " scenes, about " + secs + " seconds, " + STYLES[got.style || ask.style].name.toLowerCase() + " style" + (voice === "none" ? ", captions only." : ", voiced by " + VOICES[voice].split(" (")[0] + ".") + roles + fallback + " Painting the scenes now.";
       }
       if (got.status === 422) { refused = got.message || "I can't make that one. Let's keep it family friendly. Try a different idea!"; return refused; }
       if (got.status === 429) { refused = got.message || "That's all the generated clips for today. They refill at midnight UTC."; return refused; }
