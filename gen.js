@@ -34,7 +34,16 @@
 
   function loadPrefs() {
     var p = { style: "funny", voice: "heart", seconds: 30 };
-    try { Object.assign(p, JSON.parse(localStorage.getItem("cf-gen-prefs") || "{}")); } catch (e) { /* ignore */ }
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem("cf-gen-prefs") || "{}") || {}; } catch (e) { saved = {}; }
+    Object.assign(p, saved);
+    if (!saved.seconds && window.CFPhone) {
+      var mode = window.CFPhone.phoneMode(window.CFPhone.readEnv(window));
+      if (mode.on) {
+        p.seconds = mode.generateSeconds;
+        if (mode.weak && !saved.voice) p.voice = mode.generateVoice;
+      }
+    }
     if (!STYLES[p.style]) p.style = "funny";
     if (!VOICES[p.voice]) p.voice = "heart";
     if (LENGTHS.indexOf(Number(p.seconds)) < 0) p.seconds = 30;
@@ -320,7 +329,10 @@
       return;
     }
     if (!window.crossOriginIsolated) {
-      await App.converse(text, function () { return "This browser can't run the video editor. Open Clip Farmer in Chrome or Edge to generate clips."; });
+      await App.converse(text, function () {
+        if (window.CFPhone) return window.CFPhone.isolationMessage(window.CFPhone.readEnv(window));
+        return "This browser can't run the video editor. Open Clip Farmer in Chrome or Edge to generate clips.";
+      });
       return;
     }
     var voice = prefs.voice;
@@ -440,7 +452,11 @@
     } catch (e) {
       stopRepaint();
       msg.state = "error";
-      msg.note = "That clip didn't finish: " + (e && e.message ? e.message : "the editor hit a problem") + ". Try again, maybe a bit shorter.";
+      var fail = e && e.message ? e.message : "the editor hit a problem";
+      if (window.CFPhone && /out of memory|allocation|memory access|browser error|browser limit/i.test(fail)) {
+        fail = window.CFPhone.memoryFailMessage(window.CFPhone.readEnv(window));
+      }
+      msg.note = "That clip didn't finish: " + fail + " Try again, maybe a bit shorter, or paste a YouTube or Twitch link.";
       await App.saveChat(chat);
       await App.paintThread();
     } finally {
@@ -658,7 +674,9 @@
   options.append(styleRow, voiceSel, lenSel, left);
   if (composer) {
     composer.insertBefore(options, composer.firstChild);
-    composer.parentNode.insertBefore(switcher, composer);
+    var chatView = document.getElementById("view-chat");
+    if (chatView) chatView.insertBefore(switcher, chatView.firstChild);
+    else composer.parentNode.insertBefore(switcher, composer);
   }
   /* empty-state block for generate mode */
   var empty = document.getElementById("empty");

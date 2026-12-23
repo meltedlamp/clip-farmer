@@ -47454,7 +47454,7 @@ function fail(error) {
     return "The speech model could not be downloaded. Check the connection and try again.";
   }
   if (/out of memory|allocation|memory access out of bounds/i.test(message)) {
-    return "This device ran out of memory on that video. Try a shorter clip (under 5 minutes works best on phones), or close other tabs and try again.";
+    return "This device ran out of memory on that video. Try a shorter clip (under 5 minutes works best on phones), paste a YouTube or Twitch link for cloud clipping, or close other tabs and try again.";
   }
   if (/invalid data|could not find codec|unknown format|moov atom|does not contain any stream|decoder/i.test(message)) {
     return "I couldn't read that video's format. Try an mp4 (H.264) export, or a different file.";

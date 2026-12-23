@@ -1,0 +1,17 @@
+{
+  "name": "Clip Farmer",
+  "short_name": "Clip Farmer",
+  "description": "Turn videos into captioned 9:16 Shorts on your phone. Free, no watermark.",
+  "start_url": "/app",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#1a0b24",
+  "theme_color": "#7b2ff7",
+  "lang": "en",
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

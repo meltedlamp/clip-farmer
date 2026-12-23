@@ -1,0 +1,452 @@
+/* Phone comfort layer for Clip Farmer: safe areas, 44px taps, keyboard, setup cards. */
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+[hidden] { display: none !important; }
+
+img, video, canvas, svg { max-width: 100%; }
+
+.phone-setup,
+.phone-card,
+.phone-modal {
+  color: inherit;
+}
+
+.phone-setup {
+  display: grid;
+  gap: 16px;
+}
+
+.phone-setup-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 14px;
+}
+
+.phone-card {
+  display: grid;
+  gap: 10px;
+  padding: 16px;
+  border: 1px solid var(--line, rgba(90, 42, 18, 0.14));
+  border-radius: 16px;
+  background: var(--card, var(--surface, #fff));
+}
+
+.phone-card h3,
+.phone-modal h2 {
+  margin: 0;
+  letter-spacing: -0.03em;
+}
+
+.phone-card ol,
+.phone-card ul,
+.phone-modal ol,
+.phone-modal ul {
+  margin: 0;
+  padding-left: 18px;
+  display: grid;
+  gap: 6px;
+}
+
+.phone-card p,
+.phone-modal p {
+  margin: 0;
+}
+
+.phone-install,
+.phone-open,
+.phone-setup-btn,
+.clip-actions .share {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid var(--line, rgba(90, 42, 18, 0.14));
+  background: var(--sand, #ff5a1f);
+  color: var(--on-sand, #1a120e);
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.phone-install[hidden] { display: none !important; }
+
+.phone-visual {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(123, 47, 247, 0.08);
+}
+
+.phone-visual strong { display: block; }
+.phone-step-num {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  color: #fff;
+  background: linear-gradient(135deg, #7b2ff7, #f107a3);
+}
+
+.phone-banner,
+.phone-note {
+  margin: 0 0 12px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line, rgba(90, 42, 18, 0.14));
+  background: var(--bg-2, #fff7f3);
+  color: var(--muted, #5c4033);
+  font-size: 14px;
+}
+
+.phone-modal {
+  width: min(440px, calc(100vw - 24px));
+  max-height: min(86dvh, 720px);
+  overflow: auto;
+  padding: 20px 18px calc(18px + env(safe-area-inset-bottom));
+  border: 1px solid var(--line, rgba(90, 42, 18, 0.14));
+  border-radius: 18px;
+  background: var(--card, #fff);
+}
+
+.phone-modal::backdrop { background: rgba(0, 0, 0, 0.55); }
+
+.phone-modal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.phone-modal-actions button,
+.phone-modal-actions a {
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line, rgba(90, 42, 18, 0.14));
+  background: var(--chip, #fff);
+  color: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+/* App shell: dynamic viewport + safe areas */
+html, body {
+  min-height: 100%;
+  min-height: 100dvh;
+}
+
+.app-page .shell,
+body:has(#shell) .shell {
+  height: var(--app-height, 100dvh);
+  min-height: var(--app-height, 100dvh);
+}
+
+body:has(#shell) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+body:has(#shell) .topbar {
+  padding-top: max(8px, env(safe-area-inset-top));
+  padding-left: max(10px, env(safe-area-inset-left));
+  padding-right: max(10px, env(safe-area-inset-right));
+}
+
+body:has(#shell) .topbar .phone-top { margin-left: auto; }
+
+body:has(#shell) .mode-switch {
+  margin-top: 8px;
+}
+
+body:has(#shell) .sidebar {
+  padding-top: max(16px, env(safe-area-inset-top));
+  padding-bottom: max(12px, env(safe-area-inset-bottom));
+  padding-left: max(12px, env(safe-area-inset-left));
+}
+
+body:has(#shell) .composer {
+  margin-bottom: max(8px, env(safe-area-inset-bottom));
+}
+
+body:has(#shell) .fine {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+body:has(#shell) .thread,
+body:has(#shell) .panel-view {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+body.kb-open:has(#shell) .fine { display: none; }
+
+@media (max-width: 800px) {
+  body:has(#shell) .composer textarea,
+  body:has(#shell) .byok-key input,
+  body:has(#shell) .byok-select select,
+  body:has(#shell) .gen-options select,
+  body:has(#shell) .editor-field input,
+  body:has(#shell) .editor-field textarea {
+    font-size: 16px;
+  }
+
+  body:has(#shell) .clip-grid,
+  body:has(#shell) #queue-list {
+    grid-template-columns: 1fr;
+  }
+
+  body:has(#shell) .clip-card video {
+    max-height: min(62dvh, 520px);
+  }
+
+  body:has(#shell) .clip-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+
+  body:has(#shell) .clip-actions button,
+  body:has(#shell) .clip-actions a {
+    min-height: 44px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  body:has(#shell) .clip-actions .download,
+  body:has(#shell) .clip-actions .share {
+    grid-column: 1 / -1;
+  }
+
+  body:has(#shell) .mode-switch {
+    width: calc(100% - 20px);
+    max-width: none;
+  }
+
+  body:has(#shell) .mode-switch button {
+    flex: 1;
+    min-height: 44px;
+  }
+
+  body:has(#shell) .gen-options {
+    width: 100%;
+  }
+
+  body:has(#shell) .gen-styles {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    width: 100%;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  body:has(#shell) .gen-styles button,
+  body:has(#shell) .gen-options select {
+    min-height: 44px;
+    flex: none;
+  }
+
+  body:has(#shell) .gen-options {
+    gap: 8px;
+  }
+
+  body:has(#shell) .composer {
+    max-height: 42dvh;
+    overflow: auto;
+  }
+
+  body:has(#shell) .thread {
+    min-height: 28dvh;
+  }
+
+  body:has(#shell) .prose button,
+  body:has(#shell) .prose .text-link,
+  body:has(#shell) .phone-setup-btn {
+    min-height: 44px;
+  }
+
+  body:has(#shell) .byok-select {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  body:has(#shell) .byok-mode label {
+    align-items: center;
+    flex-direction: row;
+  }
+
+  body:has(#shell) .byok-mode input {
+    width: 22px;
+    height: 22px;
+  }
+
+  body:has(#shell) .byok-select select,
+  body:has(#shell) .byok-key input {
+    width: 100%;
+  }
+
+  body:has(#shell) .byok-actions button {
+    flex: 1 1 30%;
+  }
+
+  body:has(#shell) .ai-helper input {
+    width: 24px;
+    height: 24px;
+  }
+
+  body:has(#shell) .panel-view {
+    width: min(980px, calc(100% - 24px));
+    padding: 18px 0 calc(28px + env(safe-area-inset-bottom));
+  }
+
+  body:has(#shell) .tips {
+    width: min(440px, calc(100vw - 20px));
+    max-height: min(86dvh, 640px);
+    overflow: auto;
+  }
+
+  body:has(#shell) .rating summary {
+    min-height: 44px;
+  }
+
+  body:has(#shell) .file-chip button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  body:has(#shell) .composer {
+    width: calc(100% - 16px);
+  }
+
+  body:has(#shell) .empty h1 {
+    font-size: clamp(1.55rem, 8vw, 2rem);
+  }
+
+  body:has(#shell) .empty > p {
+    font-size: 14px;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  body:has(#shell) .start-actions .dropzone {
+    padding-block: 12px;
+    margin-top: 8px;
+  }
+
+  body:has(#shell) .fine {
+    margin: 6px 10px 8px;
+    font-size: 12px;
+  }
+
+  body:has(#shell) .phone-banner {
+    margin: 10px 0 0;
+    text-align: left;
+  }
+
+  body:has(#shell) .phone-setup-btn {
+    width: 100%;
+    margin-top: 12px;
+  }
+
+  body:has(#shell) .chips {
+    margin-top: 8px;
+  }
+}
+
+/* Landing, docs, auth, admin */
+@media (max-width: 800px) {
+  .nav,
+  .top {
+    padding-top: max(12px, env(safe-area-inset-top));
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+
+  .footer {
+    padding-bottom: calc(96px + env(safe-area-inset-bottom));
+  }
+
+  .btn,
+  .nav-toggle,
+  .nav-login,
+  .nav-links a,
+  .phone-install,
+  .phone-open {
+    min-height: 44px;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .actions .btn {
+    flex: 1 1 160px;
+    justify-content: center;
+  }
+
+  input, select, textarea {
+    font-size: 16px;
+  }
+
+  .doc-toc {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .doc-toc a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (max-width: 860px) {
+  .top {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+
+  .top-actions {
+    width: 100%;
+  }
+
+  .top-actions .ghost,
+  .tabs button,
+  .filters input,
+  .filters select,
+  .refresh-tools .btn {
+    min-height: 44px;
+  }
+
+  .kpis .kpi {
+    flex: 1 1 calc(50% - 10px);
+  }
+
+  .session-list button,
+  .live-row,
+  .error-row button {
+    min-height: 44px;
+  }
+
+  main {
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
+    padding-bottom: calc(20px + env(safe-area-inset-bottom));
+  }
+}
