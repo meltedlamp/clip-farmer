@@ -16,3 +16,4 @@ __pycache__/
 *.bak*
 *.log
 _site/
+node_modules/

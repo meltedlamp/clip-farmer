@@ -2,7 +2,10 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Clip Farmer" />
+    <meta name="mobile-web-app-capable" content="yes" />
     <meta
       name="description"
       content="Clip Farmer finds streamer clips, cuts a 9:16 Short, and posts only after you confirm."
@@ -18,8 +21,11 @@
       </style>
     </noscript>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <link rel="stylesheet" href="tokens.css?v=2" />
-    <link rel="stylesheet" href="styles.css?v=9" />
+    <link rel="stylesheet" href="styles.css?v=10" />
+    <link rel="stylesheet" href="phone.css?v=1" />
     <script>
       document.documentElement.classList.add("js");
     </script>
@@ -46,6 +52,7 @@
         <a href="#features">What it does</a>
         <a href="#how">How it works</a>
         <a href="#clips">Clips</a>
+        <a href="#phone-setup">Phone setup</a>
         <a href="#download">Download</a>
         <a href="#faq">FAQ</a>
         <a href="/docs">Docs</a>
@@ -312,7 +319,7 @@
               <a class="btn btn-primary" href="/app">Try it in your browser</a>
               <a class="btn btn-ghost" href="#how">See how it works</a>
             </div>
-            <p class="cf2-note">Prefer the desktop app? It is a zip for Windows, Mac or Linux, in <a href="#download">Download</a>. Android and iOS come later.</p>
+            <p class="cf2-note">On a phone? Open <a href="/app">the browser editor</a> and follow <a href="#phone-setup">Phone setup</a>. The desktop zip is for Windows, Mac or Linux.</p>
             <p class="cf2-note">It already knows 230+ streamers worldwide, across 28 countries and 17 languages. Name one it doesn't know and it looks them up live. It also checks what's trending before it picks your moments.</p>
           </div>
           <figure class="cf2-frame">
@@ -466,11 +473,47 @@
         </div>
       </section>
 
+      <section class="section" id="phone-setup">
+        <div class="wrap">
+          <div class="section-head">
+            <h2 class="sand-title">Phone setup</h2>
+            <p class="section-intro">Most people will use Clip Farmer from a phone. Open the browser editor, add it to your Home Screen, then pick a Camera Roll video or paste a link.</p>
+            <p class="actions">
+              <a class="btn btn-primary" href="/app">Open on this phone</a>
+              <button class="btn btn-ghost phone-install" data-phone-install type="button" hidden>Install app</button>
+            </p>
+          </div>
+          <div class="phone-setup" data-phone-setup>
+            <div class="phone-setup-grid">
+              <article class="phone-card">
+                <h3>iPhone / Safari</h3>
+                <div class="phone-visual"><span class="phone-step-num">1</span><div><strong>Tap Share</strong> The square with the arrow, at the bottom of Safari.</div></div>
+                <div class="phone-visual"><span class="phone-step-num">2</span><div><strong>Add to Home Screen</strong> Then tap Add. Clip Farmer opens like an app.</div></div>
+              </article>
+              <article class="phone-card">
+                <h3>Android / Chrome</h3>
+                <p>If Chrome offers Install, tap it. Otherwise open the menu and choose Install app or Add to Home screen.</p>
+                <ol>
+                  <li>Open clipfarmer in Chrome.</li>
+                  <li>Tap Install app, or Menu → Install app / Add to Home screen.</li>
+                </ol>
+              </article>
+              <article class="phone-card">
+                <h3>Using it on a phone</h3>
+                <ul data-phone-tips></ul>
+                <p>This device: <strong data-phone-kind>Phone setup</strong></p>
+                <ol data-phone-steps></ol>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <section class="section" id="download">
         <div class="wrap">
           <div class="section-head">
             <h2 class="sand-title">Get started</h2>
-            <p class="section-intro">Download Clip Farmer for Windows, Mac, or Linux. Android and iOS are not in this download.</p>
+            <p class="section-intro">Download Clip Farmer for Windows, Mac, or Linux. On a phone, use the browser editor and Phone setup above.</p>
             <p class="actions">
               <a class="btn btn-primary" href="/download/ClipFarmer-Windows.zip">Download for Windows</a>
               <a class="btn btn-ghost" href="/download/ClipFarmer-Mac.zip">Download for Mac</a>
@@ -613,7 +656,7 @@
         </svg>
           <span>Clip Farmer</span>
         </a>
-        <nav class="footer-links" aria-label="Footer"><a href="/app">Try it free</a> <a href="/docs">Docs</a> <a href="#download">Download</a> <a href="/login">Log in</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></nav>
+        <nav class="footer-links" aria-label="Footer"><a href="/app">Try it free</a> <a href="#phone-setup">Phone setup</a> <a href="/docs">Docs</a> <a href="#download">Download</a> <a href="/login">Log in</a> <a href="/privacy">Privacy</a> <a href="/terms">Terms</a></nav>
         <p class="footer-credit">Made by the team</p>
         <p class="footer-note">An explainer for the personal agent. The agent runs on your PC.</p>
       </div>
@@ -621,6 +664,8 @@
 
     <script src="auth-config.js" defer></script>
     <script src="auth.js?v=5" defer></script>
+    <script src="phone.js?v=1" defer></script>
+    <script src="phone-setup.js?v=1" defer></script>
     <script src="particles.js" defer></script>
     <script src="scroll.js?v=2" defer></script>
     <script src="main.js?v=7" defer></script>

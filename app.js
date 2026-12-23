@@ -127,7 +127,19 @@
     hype: { name: "Hype detector", size: "about 90 MB once", about: "Listens for laughs, cheers, screams and explosions to find better moments. Runs on this device. Adds a little time." },
     sharp: { name: "Sharper captions", size: "about 80 MB once", about: "A bigger speech model with fewer caption mistakes. Runs on this device. Slower on phones." }
   };
+  function phoneEnv() {
+    return window.CFPhone ? window.CFPhone.readEnv(window) : {
+      ua: navigator.userAgent || "",
+      deviceMemory: navigator.deviceMemory,
+      hardwareConcurrency: navigator.hardwareConcurrency,
+      isolated: !!window.crossOriginIsolated
+    };
+  }
+  function phoneMode() {
+    return window.CFPhone ? window.CFPhone.phoneMode(phoneEnv()) : { on: false, weak: false, disableHeavyHelpers: false, recommendMinutes: 20 };
+  }
   function weakDevice() {
+    if (window.CFPhone) return window.CFPhone.weakDevice(phoneEnv());
     var mem = navigator.deviceMemory;
     var cores = navigator.hardwareConcurrency || 4;
     return (typeof mem === "number" && mem < 4) || cores < 4;
@@ -146,8 +158,8 @@
   }
   function aiForJob() {
     var p = aiPrefs();
-    var weak = weakDevice();
-    return { writer: p.writer, frame: p.frame, hype: p.hype && !weak, sharp: p.sharp && !weak };
+    var heavyOff = phoneMode().disableHeavyHelpers || weakDevice();
+    return { writer: p.writer, frame: p.frame, hype: p.hype && !heavyOff, sharp: p.sharp && !heavyOff };
   }
   function visitorId() {
     try {
@@ -520,6 +532,13 @@
     var actions = document.createElement("div");
     actions.className = "clip-actions";
     video.setAttribute("aria-label", "Preview of " + record.title);
+    var share = document.createElement("button");
+    share.type = "button";
+    share.className = "share";
+    share.textContent = window.CFPhone ? window.CFPhone.shareLabel(phoneEnv()) : "Share";
+    share.addEventListener("click", function () {
+      saveRecordClip(record, share);
+    });
     var download = document.createElement("button");
     download.type = "button";
     download.className = "download";
@@ -556,7 +575,7 @@
     del.className = "danger";
     del.textContent = "Delete";
     del.addEventListener("click", function () { deleteClip(record.id); });
-    actions.append(download, editButton, copyTitle, copyCaption, again, del);
+    actions.append(share, download, editButton, copyTitle, copyCaption, again, del);
     card.append(video, title);
     if (record.editedAt && Date.now() - Date.parse(record.editedAt) < 15000) {
       var badge = document.createElement("p");
@@ -669,6 +688,7 @@
     var theme = document.createElement("p");
     var toggle = document.createElement("button");
     toggle.type = "button";
+    toggle.className = "phone-setup-btn";
     toggle.textContent = currentTheme() === "light" ? "Use dark theme" : "Use light theme";
     toggle.addEventListener("click", function () {
       applyTheme(currentTheme() === "light" ? "dark" : "light");
@@ -685,17 +705,23 @@
       link.href = "login.html";
       link.textContent = "Free account: " + LIMITS.SIGNED_IN_CLIPS_PER_DAY + " clips a day";
     }
+    link.style.minHeight = "44px";
+    link.style.display = "inline-flex";
+    link.style.alignItems = "center";
     account.appendChild(link);
     var desktop = document.createElement("p");
     var desktopLink = document.createElement("a");
     desktopLink.className = "text-link";
     desktopLink.href = "index.html#download";
     desktopLink.textContent = "Desktop app (Pro)";
+    desktopLink.style.minHeight = "44px";
+    desktopLink.style.display = "inline-flex";
+    desktopLink.style.alignItems = "center";
     desktop.appendChild(desktopLink);
     var helpersHead = document.createElement("h3");
     helpersHead.textContent = "AI helpers (all free)";
     var helpersNote = document.createElement("p");
-    helpersNote.textContent = "Big models download once and stay in this browser. Your video never leaves this device." + (weakDevice() ? " This device has little memory, so the hype detector and sharper captions stay off here." : "");
+    helpersNote.textContent = "Big models download once and stay in this browser. Your video never leaves this device." + (phoneMode().disableHeavyHelpers ? " Phone Mode is on, so the hype detector and sharper captions stay off to keep this device from running out of memory." : "");
     var list = document.createElement("div");
     list.className = "ai-helpers";
     var prefs = aiPrefs();
@@ -707,7 +733,7 @@
       box.type = "checkbox";
       box.checked = !!prefs[key];
       box.dataset.helper = key;
-      if ((key === "hype" || key === "sharp") && weakDevice()) box.disabled = true;
+      if ((key === "hype" || key === "sharp") && phoneMode().disableHeavyHelpers) box.disabled = true;
       box.addEventListener("change", function () { setAiPref(key, box.checked); });
       var text = document.createElement("span");
       var strong = document.createElement("strong");
@@ -726,7 +752,26 @@
     var rolesNote = document.createElement("p");
     rolesNote.className = "roles-note";
     rolesNote.textContent = "When you generate or package a clip, Analyst, Researcher, and Trend Scout help with the story, facts, and hook. They run on free Cloudflare AI unless you add a key below, and they skip extra work when it is not needed.";
-    host.append(limits, helpersHead, helpersNote, list, rolesHead, rolesNote, byokPanel(), theme, account, desktop);
+    var phoneHead = document.createElement("h3");
+    phoneHead.textContent = "Use on Phone / Install App";
+    var phoneNote = document.createElement("p");
+    phoneNote.textContent = "Add Clip Farmer to your Home Screen, pick videos from Camera Roll or paste a link, then save finished clips with Save to Phone / Share.";
+    var phoneBtn = document.createElement("button");
+    phoneBtn.type = "button";
+    phoneBtn.className = "phone-setup-btn";
+    phoneBtn.textContent = "Phone setup";
+    phoneBtn.addEventListener("click", openPhoneSetup);
+    var phoneWrap = document.createElement("p");
+    phoneWrap.appendChild(phoneBtn);
+    host.append(limits, phoneHead, phoneNote, phoneWrap, helpersHead, helpersNote, list, rolesHead, rolesNote, byokPanel(), theme, account, desktop);
+  }
+
+  function openPhoneSetup() {
+    var modal = document.getElementById("phone-setup-modal");
+    if (!modal) return;
+    if (window.CFPhoneUI) window.CFPhoneUI.fillGuide(modal);
+    if (typeof modal.showModal === "function") modal.showModal();
+    else modal.setAttribute("open", "");
   }
 
   function byokPanel() {
@@ -1361,7 +1406,7 @@
       return "After a clip is made, press Edit under it. Move the start or end, fix caption words, change the hook, switch between Fit and Fill, then press Re-export. It's free and stays on your device.";
     }
     if (/\b(phone|mobile|iphone|android|ipad)\b/.test(t)) {
-      return "It works on phones. Videos under 5 minutes are quickest on a phone, and keep this tab open while it works.";
+      return window.CFPhone ? window.CFPhone.phoneChatReply() : "It works on phones. Videos under 5 minutes are quickest on a phone, and keep this tab open while it works.";
     }
     if (/what can you do|\bhelp\b|how does|how do|what is this|what are you/.test(t)) {
       return "Here in your browser I find the best 15 to 45 second moments in a video, turn them into vertical 9:16 Shorts, and add word-by-word captions and a hook. You can trim, fix captions or switch layout, then download. No signup and no watermark. Attach a video and say \u201cmake 3 clips\u201d, or press Try a sample.";
@@ -1383,10 +1428,29 @@
   function fileProblem(next) {
     var name = String(next.name || "").toLowerCase();
     var type = next.type || "";
-    var ok = /mp4|webm|quicktime/.test(type) || /\.(mp4|mov|webm)$/.test(name);
+    var ok = /^video\//.test(type) || /mp4|webm|quicktime/.test(type) || /\.(mp4|mov|webm|m4v)$/.test(name);
     if (!ok) return "That file isn’t a video I can open. Try an mp4, mov, or webm.";
-    if (next.size > MAX_BYTES) return "That file is over " + LIMITS.MAX_FILE_MB + " MB. Try a shorter video, or use the desktop app for the long ones.";
+    if (next.size > MAX_BYTES) return "That file is over " + LIMITS.MAX_FILE_MB + " MB. Try a shorter video, paste a YouTube or Twitch link, or use the desktop app for the long ones.";
     return "";
+  }
+
+  async function saveRecordClip(record, button) {
+    var name = fileName(record.title);
+    var label = button ? button.textContent : "";
+    try {
+      if (window.CFPhoneUI && record.blob) {
+        var result = await window.CFPhoneUI.saveClip(record.blob, name, record.title);
+        if (button && result === "shared") {
+          button.textContent = "Shared";
+          window.setTimeout(function () { button.textContent = label; }, 1200);
+        }
+        return;
+      }
+    } catch (error) { /* fall through to download */ }
+    var link = document.createElement("a");
+    link.href = clipUrl(record);
+    link.download = name;
+    link.click();
   }
 
   function probeDuration(next) {
@@ -1432,13 +1496,14 @@
 
   function ensureWorker() {
     if (worker) return worker;
-    worker = new Worker("app-worker.js?v=11", { type: "module" });
+    worker = new Worker("app-worker.js?v=12", { type: "module" });
     workerSource = null;
     worker.onmessage = onWorker;
     worker.onerror = function () {
-      if (job) failJob("The editor hit a browser error. Reload the page and try a shorter video. Chrome or Edge work best.");
+      var failText = window.CFPhone ? window.CFPhone.editorFailMessage(phoneEnv()) : "The editor hit a browser error. Reload the page and try a shorter video. Chrome or Edge work best.";
+      if (job) failJob(failText);
       if (edit) {
-        edit.status.textContent = "The editor hit a browser error. Reload the page and try again.";
+        edit.status.textContent = failText;
         setPanelBusy(edit.panel, false);
         edit = null;
       }
@@ -1723,6 +1788,9 @@
   }
 
   async function failJob(text) {
+    if (window.CFPhone && /out of memory|allocation|memory access out of bounds|ran out of memory/i.test(String(text || ""))) {
+      text = window.CFPhone.memoryFailMessage(phoneEnv());
+    }
     reportError({ message: text || "Clip job failed", code: "clip_job", route: "/app", kind: "clip", severity: "error" });
     var current = job;
     if (current && current.ticker) window.clearInterval(current.ticker);
@@ -1808,10 +1876,24 @@
     card.appendChild(credit);
     var actions = el("div", "clip-actions");
     if (clip.url && sameOriginUrl(clip.url)) {
+      var share = el("button", "share", window.CFPhone ? window.CFPhone.shareLabel(phoneEnv()) : "Share");
+      share.type = "button";
+      share.addEventListener("click", async function () {
+        try {
+          var response = await fetch(clip.url);
+          var blob = await response.blob();
+          if (window.CFPhoneUI) await window.CFPhoneUI.saveClip(blob, "clipfarmer-" + (clip.file || "clip.mp4"), clip.title || "Clip Farmer clip");
+        } catch (error) {
+          var fallback = document.createElement("a");
+          fallback.href = clip.url;
+          fallback.setAttribute("download", "clipfarmer-" + (clip.file || "clip.mp4"));
+          fallback.click();
+        }
+      });
       var download = el("a", "text-link", "Download");
       download.href = clip.url;
       download.setAttribute("download", "clipfarmer-" + (clip.file || "clip.mp4"));
-      actions.appendChild(download);
+      actions.append(share, download);
     }
     actions.appendChild(el("span", "", Math.round(clip.duration || 0) + "s · deleted in 1 hour"));
     card.appendChild(actions);
@@ -2118,8 +2200,16 @@
     }
     var duration = await probeDuration(file);
     if (Number.isFinite(duration) && duration > LIMITS.MAX_VIDEO_MINUTES * 60) {
-      await say(trimmed || file.name, "That video is longer than " + LIMITS.MAX_VIDEO_MINUTES + " minutes. Trim it first, or use the desktop app for the long ones.");
+      await say(trimmed || file.name, "That video is longer than " + LIMITS.MAX_VIDEO_MINUTES + " minutes. Trim it first, paste a YouTube or Twitch link, or use the desktop app for the long ones.");
       return;
+    }
+    var phoneNote = window.CFPhone ? window.CFPhone.phoneFileNote(file, duration, phoneEnv()) : "";
+    if (phoneNote) {
+      var banner = document.getElementById("phone-banner");
+      if (banner) {
+        banner.hidden = false;
+        banner.textContent = phoneNote;
+      }
     }
     if (Number.isFinite(duration) && duration < LIMITS.MIN_VIDEO_SECONDS) {
       await say(trimmed || file.name, "That video is too short. Try one that’s at least a few seconds long.");
@@ -2355,9 +2445,24 @@
     var browserNote = document.getElementById("browser-note");
     if (browserNote) {
       browserNote.hidden = false;
-      browserNote.textContent = "This browser can’t run the editor. Open Clip Farmer in Chrome or Edge. A private window can block it too.";
+      browserNote.textContent = window.CFPhone ? window.CFPhone.isolationMessage(phoneEnv()) : "This browser can’t run the editor. Open Clip Farmer in Chrome or Edge. A private window can block it too.";
     }
   }
+  (function showPhoneMode() {
+    var mode = phoneMode();
+    var banner = document.getElementById("phone-banner");
+    if (banner && mode.on) {
+      banner.hidden = false;
+      banner.textContent = "Phone Mode is on. Videos under 5 minutes work best, keep this tab open, and use Save to Phone / Share when a clip is ready. Heavy helpers stay off so the browser does not run out of memory.";
+    }
+    var openBtn = document.getElementById("phone-setup-open");
+    var topBtn = document.getElementById("phone-setup-top");
+    var closeBtn = document.getElementById("phone-setup-close");
+    var modal = document.getElementById("phone-setup-modal");
+    if (openBtn) openBtn.addEventListener("click", openPhoneSetup);
+    if (topBtn) topBtn.addEventListener("click", openPhoneSetup);
+    if (closeBtn && modal) closeBtn.addEventListener("click", function () { if (modal.close) modal.close(); else modal.removeAttribute("open"); });
+  })();
   var tips = document.getElementById("tips");
   if (tips) {
     function dismissTips() {
@@ -2393,7 +2498,7 @@
     getClip: getClip,
     clipCard: clipCard,
     ensureWorker: ensureWorker,
-    workerUrl: "app-worker.js?v=11",
+    workerUrl: "app-worker.js?v=12",
     byokForTask: byokForTask,
     logMeta: logMeta,
     apiHeaders: apiHeaders,
