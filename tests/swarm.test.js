@@ -8,19 +8,27 @@ import {
   createMemoryCache,
   discoverByRules,
   discoverNeedsModel,
+  fallbackAnalyst,
   fallbackDirector,
+  fallbackResearcher,
   fallbackScript,
+  fallbackTrend,
+  needsResearch,
   planSize,
   routeIntent,
   runDiscover,
   runGenerate,
   runPackage,
   runSwarm,
+  specialistPlan,
+  validateAnalyst,
   validateDirector,
   validateDiscovery,
   validateMergedPlan,
   validatePackage,
+  validateResearcher,
   validateScript,
+  validateTrend,
   watermarkAsked
 } from "../swarm.js";
 
@@ -35,6 +43,13 @@ function brief(seconds) {
   const spec = buildBrief({ idea: "make a funny short about cats hating Mondays", style: "funny", seconds: seconds || 30, tone: "funny", look: "bright cartoon" });
   spec.allowWatermark = false;
   return spec;
+}
+
+function specialistText(call, spec) {
+  if (call.agent === "analyst" || call.agent === "analyst:repair") return { text: JSON.stringify(fallbackAnalyst(spec)), model: "analyst-model" };
+  if (call.agent === "researcher" || call.agent === "researcher:repair") return { text: JSON.stringify(fallbackResearcher(spec)), model: "researcher-model" };
+  if (call.agent === "trend" || call.agent === "trend:repair") return { text: JSON.stringify(fallbackTrend(spec)), model: "trend-model" };
+  return null;
 }
 
 function delay(ms) {
@@ -132,6 +147,8 @@ test("script and director run in parallel, then the verifier", async () => {
     maxInflight = Math.max(maxInflight, inflight);
     await delay(40);
     inflight -= 1;
+    const specialist = specialistText(call, spec);
+    if (specialist) return specialist;
     if (call.agent === "script") return { text: JSON.stringify(fallbackScript(spec)), model: "script-model" };
     if (call.agent === "director") return { text: JSON.stringify(fallbackDirector(spec)), model: "director-model" };
     throw new Error("unexpected " + call.agent);
@@ -140,11 +157,13 @@ test("script and director run in parallel, then the verifier", async () => {
   assert.equal(result.ok, true);
   assert.equal(maxInflight, 2);
   assert.equal(result.accounting.parallel, true);
-  assert.equal(result.accounting.modelCalls, 2);
+  assert.equal(result.accounting.modelCalls, 4);
+  assert.deepEqual(result.accounting.roles, ["analyst", "trend"]);
   assert.equal(result.data.scenes.length, spec.scenes);
   const verifyAt = indexOf(result.accounting.trace, "verify", "start");
   assert.ok(verifyAt > indexOf(result.accounting.trace, "script", "end"));
   assert.ok(verifyAt > indexOf(result.accounting.trace, "director", "end"));
+  assert.ok(indexOf(result.accounting.trace, "script", "start") > indexOf(result.accounting.trace, "analyst", "end"));
   assert.equal(result.data.scenes.some((scene) => /@\s*melted/i.test(JSON.stringify(scene))), false);
 });
 
@@ -157,10 +176,12 @@ test("package and discovery are pipelines, not parallel swarms", async () => {
     cache: createMemoryCache(),
     llm: async (call) => {
       packInflight += 1;
-      assert.equal(packInflight, 1);
       packTrace.push(call.agent);
       await delay(15);
       packInflight -= 1;
+      const spec = { idea: "that was an insane clutch win at the end", allowWatermark: false };
+      const specialist = specialistText(call, spec);
+      if (specialist) return specialist;
       return {
         text: JSON.stringify({ clips: [{ hook: "INSANE CLUTCH", title: "Insane clutch win", description: "The win lands at the end." }] }),
         model: "package-model"
@@ -168,9 +189,12 @@ test("package and discovery are pipelines, not parallel swarms", async () => {
     }
   });
   assert.equal(packed.ok, true);
-  assert.deepEqual(packTrace, ["package"]);
+  assert.ok(packTrace.includes("analyst"));
+  assert.ok(packTrace.includes("trend"));
+  assert.equal(packTrace[packTrace.length - 1], "package");
   assert.ok(indexOf(packed.accounting.trace, "verify", "start") > indexOf(packed.accounting.trace, "package", "end"));
-  assert.equal(packed.accounting.parallel, false);
+  assert.ok(indexOf(packed.accounting.trace, "package", "start") > indexOf(packed.accounting.trace, "analyst", "end"));
+  assert.equal(packed.accounting.parallel, true);
 
   let discoverCalled = false;
   const clear = await runDiscover({ prompt: "funniest moments from Kai Cenat's latest stream", count: 2 }, {
@@ -221,6 +245,8 @@ test("a bad specialist output is repaired from the error delta, then falls back"
   const repaired = await runGenerate(spec, {
     cache,
     llm: async (call) => {
+      const specialist = specialistText(call, spec);
+      if (specialist) return specialist;
       if (call.agent === "director") return { text: JSON.stringify(fallbackDirector(spec)), model: "director-model" };
       if (call.agent === "script") return { text: "nope, not json", model: "script-model" };
       if (call.agent === "script:repair") {
@@ -243,6 +269,10 @@ test("a bad specialist output is repaired from the error delta, then falls back"
   const fallen = await runGenerate(buildBrief({ idea: "make a story about a robot who learns to paint", style: "story", seconds: 30 }), {
     cache: createMemoryCache(),
     llm: async (call) => {
+      const storySpec = buildBrief({ idea: "make a story about a robot who learns to paint", style: "story", seconds: 30 });
+      storySpec.allowWatermark = false;
+      const specialist = specialistText(call, storySpec);
+      if (specialist) return specialist;
       if (call.agent === "director" || call.agent === "director:repair") return { text: "{\"visuals\":[\"x\"],\"pace\":[0]}", model: "director-model" };
       if (call.agent === "script" || call.agent === "script:repair") return { text: "{\"verdict\":\"ok\",\"hook\":\"no\",\"narrations\":[]}", model: "script-model" };
       throw new Error(call.agent);
@@ -278,18 +308,20 @@ test("cache hits skip specialists and a partial hit reruns only the miss", async
   const llm = async (call) => {
     calls += 1;
     await delay(5);
+    const specialist = specialistText(call, spec);
+    if (specialist) return specialist;
     if (call.agent === "script") return { text: JSON.stringify(fallbackScript(spec)), model: "script-model" };
     if (call.agent === "director") return { text: JSON.stringify(fallbackDirector(spec)), model: "director-model" };
     throw new Error(call.agent);
   };
   const first = await runGenerate(spec, { llm, cache });
   assert.equal(first.accounting.cache, "miss");
-  assert.equal(calls, 2);
+  assert.equal(calls, 4);
   const second = await runGenerate(spec, { llm, cache });
-  assert.equal(calls, 2);
+  assert.equal(calls, 4);
   assert.equal(second.accounting.cache, "hit");
   assert.equal(second.accounting.modelCalls, 0);
-  assert.equal(second.accounting.tokensSaved, BUDGETS.script + BUDGETS.director);
+  assert.equal(second.accounting.tokensSaved, BUDGETS.script + BUDGETS.director + BUDGETS.analyst + BUDGETS.trend);
   assert.deepEqual(second.data, first.data);
 
   const partial = createMemoryCache();
@@ -297,6 +329,8 @@ test("cache hits skip specialists and a partial hit reruns only the miss", async
   const seen = [];
   const partialLlm = async (call) => {
     seen.push(call.agent);
+    const specialist = specialistText(call, spec);
+    if (specialist) return specialist;
     if (call.agent.startsWith("director")) {
       if (phase === "block-director") {
         const err = new Error("allowance");
@@ -361,6 +395,9 @@ test("existing /api/ai tasks keep their response shape", async () => {
     let user = {};
     const rawUser = payload.messages && payload.messages[1] && payload.messages[1].content;
     if (typeof rawUser === "string" && rawUser.trim().startsWith("{")) user = JSON.parse(rawUser);
+    if (sys === PROMPTS.analyst) return { response: JSON.stringify(fallbackAnalyst(user)) };
+    if (sys === PROMPTS.researcher) return { response: JSON.stringify(fallbackResearcher(user)) };
+    if (sys === PROMPTS.trend) return { response: JSON.stringify(fallbackTrend(user)) };
     if (sys === PROMPTS.script) return { response: JSON.stringify(fallbackScript(user)) };
     if (sys === PROMPTS.director) return { response: JSON.stringify(fallbackDirector(user)) };
     if (sys === PROMPTS.package) {
@@ -375,17 +412,17 @@ test("existing /api/ai tasks keep their response shape", async () => {
   const planRes = await postAi({ task: "gen_plan", idea: "make a funny short about cats hating Mondays", style: "funny", seconds: 30 }, good.env);
   assert.equal(planRes.status, 200);
   const plan = await planRes.json();
-  assert.deepEqual(Object.keys(plan).sort(), ["description", "hook", "model", "scenes", "seconds", "softened", "style", "title"]);
+  assert.deepEqual(Object.keys(plan).sort(), ["description", "hook", "model", "roles", "scenes", "seconds", "softened", "style", "title"]);
   assert.ok(plan.scenes.length >= 3);
   assert.deepEqual(Object.keys(plan.scenes[0]).sort(), ["narration", "text", "visual"]);
-  assert.match(planRes.headers.get("x-cf-swarm"), /^generate;fast=0;calls=2;cache=miss;/);
+  assert.match(planRes.headers.get("x-cf-swarm"), /^generate;fast=0;calls=4;cache=miss;/);
   assert.equal(plan.scenes.some((scene) => /@\s*melted/i.test(scene.narration + scene.visual + scene.text)), false);
   const again = await postAi({ task: "gen_plan", idea: "make a funny short about cats hating Mondays", style: "funny", seconds: 30 }, good.env);
   assert.equal(again.status, 200);
   assert.match(again.headers.get("x-cf-swarm"), /calls=0/);
   assert.match(again.headers.get("x-cf-swarm"), /cache=hit/);
   const planCalls = good.calls.filter((call) => !String(call.model).includes("llama-guard") && call.payload.messages[0].content !== PROMPTS.package);
-  assert.equal(planCalls.length, 2);
+  assert.equal(planCalls.length, 4);
 
   const chatRes = await postAi({ task: "chat", messages: [{ role: "user", text: "hey what can you do?" }], facts: { left: 10 } }, good.env);
   assert.equal(chatRes.status, 200);
@@ -466,4 +503,50 @@ test("a clear clip-server prompt is forwarded unchanged", async () => {
   } finally {
     globalThis.fetch = prev;
   }
+});
+
+test("analyst, researcher, and trend scout validators, skip rules, and fallbacks", async () => {
+  const spec = brief(30);
+  assert.deepEqual(validateAnalyst(fallbackAnalyst(spec), spec), []);
+  assert.deepEqual(validateResearcher(fallbackResearcher(spec), spec), []);
+  assert.deepEqual(validateTrend(fallbackTrend(spec), spec), []);
+  assert.equal(needsResearch(spec.idea, "funny"), false);
+  assert.equal(needsResearch("explain why 90 percent of cats hate Mondays", "funny"), true);
+  assert.deepEqual(specialistPlan("generate", spec.idea, "funny"), { analyst: true, researcher: false, trend: true });
+  assert.deepEqual(specialistPlan("generate", "explain black holes in 20 seconds", "facts"), { analyst: true, researcher: true, trend: true });
+  assert.equal(validateAnalyst({ topic: "x" }, spec).length > 0, true);
+  assert.equal(validateTrend({ hooks: ["nope"], openers: [], angles: [], packaging: "" }, spec).length > 0, true);
+
+  const seen = [];
+  const facts = buildBrief({ idea: "explain why 90 percent of cats hate Mondays", style: "facts", seconds: 30, tone: "facts", look: "clean 3d" });
+  facts.allowWatermark = false;
+  const researched = await runGenerate(facts, {
+    cache: createMemoryCache(),
+    llm: async (call) => {
+      seen.push(call.agent);
+      const specialist = specialistText(call, facts);
+      if (specialist) return specialist;
+      if (call.agent === "script") return { text: JSON.stringify(fallbackScript(facts)), model: "script-model" };
+      if (call.agent === "director") return { text: JSON.stringify(fallbackDirector(facts)), model: "director-model" };
+      throw new Error(call.agent);
+    }
+  });
+  assert.equal(researched.ok, true);
+  assert.ok(seen.includes("researcher"));
+  assert.deepEqual(researched.accounting.roles, ["analyst", "researcher", "trend"]);
+
+  const fallen = await runGenerate(spec, {
+    cache: createMemoryCache(),
+    llm: async (call) => {
+      if (call.agent === "analyst" || call.agent === "trend" || call.agent === "analyst:repair" || call.agent === "trend:repair") {
+        return { text: "not json", model: "bad" };
+      }
+      if (call.agent === "script") return { text: JSON.stringify(fallbackScript(spec)), model: "script-model" };
+      if (call.agent === "director") return { text: JSON.stringify(fallbackDirector(spec)), model: "director-model" };
+      throw new Error(call.agent);
+    }
+  });
+  assert.equal(fallen.ok, true);
+  assert.equal(fallen.accounting.fallback, true);
+  assert.deepEqual(validateMergedPlan(fallen.data, spec), []);
 });

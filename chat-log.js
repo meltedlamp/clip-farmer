@@ -45,8 +45,8 @@ export function sanitizeSecretText(value, max) {
   let text = String(value == null ? "" : value);
   text = text.replace(/(bearer\s+)[a-z0-9._\-+=\/]+/gi, "$1[redacted]");
   text = text.replace(/\beyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9._-]+\b/g, "[redacted-jwt]");
-  text = text.replace(/\b(sb_secret_|sb_publishable_|sk-|ghp_|AIza)[A-Za-z0-9._-]+/g, "[redacted-key]");
-  text = text.replace(/(service[_-]?role[_-]?key|api[_-]?key|access[_-]?token|refresh[_-]?token|authorization)\s*[:=]\s*["']?[^"'&\s]+/gi, "$1=[redacted]");
+  text = text.replace(/\b(sb_secret_|sb_publishable_|sk-ant-|sk-proj-|sk-|ghp_|xai-|pplx-|AIza)[A-Za-z0-9._-]+/g, "[redacted-key]");
+  text = text.replace(/(service[_-]?role[_-]?key|api[_-]?key|access[_-]?token|refresh[_-]?token|authorization|x-cf-ai-key|x-api-key)\s*[:=]\s*["']?[^"'&\s]+/gi, "$1=[redacted]");
   return cleanText(text, max || 500);
 }
 
@@ -187,17 +187,18 @@ export function userContentFromBody(body) {
   if (task === "chat") {
     const messages = Array.isArray(body.messages) ? body.messages : [];
     const last = messages[messages.length - 1];
-    return cleanText(last && (last.text || last.content), 2000) || "(empty chat)";
+    return sanitizeSecretText(last && (last.text || last.content), 2000) || "(empty chat)";
   }
   if (task === "write") {
     const clips = Array.isArray(body.clips) ? body.clips : [];
-    return cleanText(clips.map((c) => c && c.text).filter(Boolean).join(" | "), 2000) || "Write hooks and titles";
+    return sanitizeSecretText(clips.map((c) => c && c.text).filter(Boolean).join(" | "), 2000) || "Write hooks and titles";
   }
   if (task === "rate") {
     const clip = body.clip || {};
-    return cleanText("Rate: " + (clip.title || "") + " " + (clip.transcript || ""), 2000);
+    return sanitizeSecretText("Rate: " + (clip.title || "") + " " + (clip.transcript || ""), 2000);
   }
-  if (task === "gen_plan") return cleanText(body.idea, 2000) || "Generate a clip";
+  if (task === "gen_plan") return sanitizeSecretText(body.idea, 2000) || "Generate a clip";
+  if (task === "byok_test") return "BYOK key test";
   if (task === "gen_image") return cleanText(body.visual, 2000) || "Generate a scene image";
   if (task === "gen_voice") return cleanText(body.text, 2000) || "Generate a voice line";
   return cleanText(task || "AI request", 200);

@@ -47844,11 +47844,16 @@ async function aiWrite(moments, words) {
   }));
   if (!clips.some((c) => c.text.split(" ").length >= 4)) return null;
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 9e3);
+  const log = self.clipLog || {};
+  const waitMs = log.byok && log.byok.key ? 20000 : 9000;
+  const timer = setTimeout(() => ctrl.abort(), waitMs);
   try {
-    const log = self.clipLog || {};
     const headers = { "content-type": "application/json", "x-clipfarmer": "1" };
     if (log.accessToken) headers.Authorization = "Bearer " + log.accessToken;
+    if (log.byok && log.byok.key && log.byok.provider && log.byok.provider !== "cloudflare") {
+      headers["x-cf-ai-provider"] = log.byok.provider;
+      headers["x-cf-ai-key"] = log.byok.key;
+    }
     const r = await fetch("/api/ai", {
       method: "POST",
       headers,
