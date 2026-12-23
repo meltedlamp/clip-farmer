@@ -749,6 +749,9 @@
     if (session) {
       link.textContent = "Dashboard";
       link.setAttribute("href", "/dashboard");
+    } else if (document.body && document.body.dataset.page === "login") {
+      link.textContent = "Sign up";
+      link.setAttribute("href", "/signup");
     } else {
       link.textContent = "Log in";
       link.setAttribute("href", "/login");

@@ -7,9 +7,9 @@ export const BYOK_KEY_HEADER = "x-cf-ai-key";
 export const BYOK_PROVIDERS = ["claude", "chatgpt", "gemini", "perplexity", "grok"];
 export const BYOK_MODELS = {
   claude: "claude-haiku-4-5",
-  chatgpt: "gpt-5-mini",
-  gemini: "gemini-2.5-flash",
-  perplexity: "sonar",
+  chatgpt: "gpt-6-luna",
+  gemini: "gemini-3.5-flash-lite",
+  perplexity: "fast",
   grok: "grok-4.7"
 };
 export const BYOK_LABELS = {
@@ -155,7 +155,10 @@ export function buildProviderRequest(provider, key, messages, maxTokens, tempera
       body: {
         systemInstruction: split.system ? { parts: [{ text: split.system }] } : undefined,
         contents: contents.length ? contents : [{ role: "user", parts: [{ text: "OK" }] }],
-        generationConfig: { maxOutputTokens: tokens, temperature: temp }
+        generationConfig: {
+          maxOutputTokens: Math.max(tokens, 64),
+          thinkingConfig: { thinkingLevel: "minimal" }
+        }
       }
     };
   }
@@ -164,17 +167,27 @@ export function buildProviderRequest(provider, key, messages, maxTokens, tempera
   split.rest.forEach((m) => openaiMessages.push(m));
   if (!openaiMessages.length) openaiMessages.push({ role: "user", content: "OK" });
   if (provider === "chatgpt") {
+    const body = {
+      model,
+      messages: openaiMessages,
+      max_completion_tokens: tokens,
+      reasoning_effort: "none"
+    };
+    if (temp !== 0) body.temperature = temp;
     return {
       url: "https://api.openai.com/v1/chat/completions",
       headers: { "content-type": "application/json", authorization: "Bearer " + key },
-      body: { model, messages: openaiMessages, max_tokens: tokens, temperature: temp }
+      body
     };
   }
   if (provider === "perplexity") {
     return {
-      url: "https://api.perplexity.ai/chat/completions",
+      url: "https://api.perplexity.ai/v1/agent",
       headers: { "content-type": "application/json", authorization: "Bearer " + key },
-      body: { model, messages: openaiMessages, max_tokens: tokens, temperature: temp }
+      body: {
+        effort: "fast",
+        input: openaiMessages.map((m) => ({ type: "message", role: m.role, content: m.content }))
+      }
     };
   }
   if (provider === "grok") {

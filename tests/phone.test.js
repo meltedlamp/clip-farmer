@@ -131,11 +131,26 @@ test("PWA manifest, icons, and phone setup markup are present", () => {
   assert.match(app, /apple-mobile-web-app-capable/);
   assert.match(app, /manifest\.webmanifest/);
   assert.match(app, /Use on Phone \/ Install App/);
+  assert.ok(app.indexOf('id="phone-banner"') < app.indexOf('id="pick-video"'));
   const home = readFileSync(new URL("../index.html", import.meta.url), "utf8");
   assert.match(home, /id="phone-setup"/);
   assert.match(home, /Add to Home Screen/);
   const docs = readFileSync(new URL("../docs.html", import.meta.url), "utf8");
   assert.match(docs, /id="phone-setup"/);
+  for (const file of ["login.html", "signup.html", "privacy.html", "terms.html", "dashboard.html", "settings.html"]) {
+    const html = readFileSync(new URL("../" + file, import.meta.url), "utf8");
+    assert.match(html, /phone\.js\?v=2/, file);
+    assert.match(html, /phone-setup\.js\?v=2/, file);
+  }
+  const auth = readFileSync(new URL("../auth.js", import.meta.url), "utf8");
+  assert.match(auth, /dataset\.page === "login"/);
+  assert.match(auth, /Sign up/);
+  const deploy = readFileSync(new URL("../.github/workflows/deploy-pages.yml", import.meta.url), "utf8");
+  assert.match(deploy, /manifest\.webmanifest/);
+  assert.match(deploy, /icons/);
+  assert.match(deploy, /_site\/byok\.js/);
+  const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
+  assert.match(sw, /request\.mode === "navigate"/);
 });
 
 test("Pages worker still serves static assets and keeps /api/ai gated", async () => {

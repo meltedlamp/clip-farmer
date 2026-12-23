@@ -13,8 +13,8 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <link rel="stylesheet" href="app.css?v=13" />
-    <link rel="stylesheet" href="phone.css?v=1" />
+    <link rel="stylesheet" href="app.css?v=14" />
+    <link rel="stylesheet" href="phone.css?v=3" />
   </head>
   <body class="app-page">
     <div class="shell" id="shell">
@@ -100,6 +100,8 @@
               </div>
               <h1>Paste a link.<br />Get the Shorts.</h1>
               <p>Paste a YouTube or Twitch link and say how many clips, or drop a video. I’ll crop the best moments to 9:16 and add captions. A file you attach stays on this device.</p>
+              <p class="phone-banner" id="phone-banner" hidden></p>
+              <button class="phone-setup-btn" id="phone-setup-open" type="button">Use on Phone / Install App</button>
               <ul class="trust-row" aria-label="Free trial">
                 <li>No signup</li>
                 <li>No watermark</li>
@@ -120,8 +122,6 @@
                 <button type="button" data-prompt="How many free clips do I get?">How many free clips do I get?</button>
               </div>
               <p class="link-note" id="browser-note" hidden></p>
-              <p class="phone-banner" id="phone-banner" hidden></p>
-              <button class="phone-setup-btn" id="phone-setup-open" type="button">Use on Phone / Install App</button>
             </div>
           </div>
           <form class="composer" id="composer">
@@ -173,10 +173,10 @@
       </div>
     </dialog>
     <script src="auth-config.js"></script>
-    <script src="auth.js?v=7"></script>
-    <script src="phone.js?v=1"></script>
-    <script src="phone-setup.js?v=1"></script>
-    <script src="app.js?v=15"></script>
-    <script src="gen.js?v=5"></script>
+    <script src="auth.js?v=8"></script>
+    <script src="phone.js?v=2"></script>
+    <script src="phone-setup.js?v=2"></script>
+    <script src="app.js?v=16"></script>
+    <script src="gen.js?v=6"></script>
   </body>
 </html>
