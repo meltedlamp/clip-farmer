@@ -43,8 +43,8 @@ test("BYOK adapters target official APIs and never put the key in the URL", () =
   const expected = {
     claude: "https://api.anthropic.com/v1/messages",
     chatgpt: "https://api.openai.com/v1/chat/completions",
-    gemini: "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent",
-    perplexity: "https://api.perplexity.ai/chat/completions",
+    gemini: "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+    perplexity: "https://api.perplexity.ai/v1/agent",
     grok: "https://api.x.ai/v1/chat/completions"
   };
   Object.keys(expected).forEach((provider) => {
@@ -56,13 +56,26 @@ test("BYOK adapters target official APIs and never put the key in the URL", () =
     if (provider === "claude") assert.equal(built.headers["x-api-key"], KEYS[provider]);
     else if (provider === "gemini") assert.equal(built.headers["x-goog-api-key"], KEYS[provider]);
     else assert.equal(built.headers.authorization, "Bearer " + KEYS[provider]);
-    if (provider === "gemini") assert.match(built.url, new RegExp(BYOK_MODELS[provider]));
-    else assert.equal(built.body.model, BYOK_MODELS[provider]);
+    if (provider === "gemini") {
+      assert.match(built.url, new RegExp(BYOK_MODELS[provider]));
+      assert.equal(built.body.generationConfig.temperature, undefined);
+      assert.equal(built.body.generationConfig.thinkingConfig.thinkingLevel, "minimal");
+    } else if (provider === "chatgpt") {
+      assert.equal(built.body.model, BYOK_MODELS[provider]);
+      assert.equal(built.body.max_tokens, undefined);
+      assert.equal(built.body.max_completion_tokens, 32);
+      assert.equal(built.body.reasoning_effort, "none");
+    } else if (provider === "perplexity") {
+      assert.equal(built.body.effort, "fast");
+      assert.equal(built.body.model, undefined);
+      assert.ok(Array.isArray(built.body.input));
+    } else assert.equal(built.body.model, BYOK_MODELS[provider]);
   });
   assert.equal(parseProviderResponse("claude", { content: [{ type: "text", text: "OK" }] }), "OK");
   assert.equal(parseProviderResponse("chatgpt", { choices: [{ message: { content: "OK" } }] }), "OK");
   assert.equal(parseProviderResponse("gemini", { candidates: [{ content: { parts: [{ text: "OK" }] } }] }), "OK");
   assert.equal(parseProviderResponse("perplexity", { choices: [{ message: { content: "OK" } }] }), "OK");
+  assert.equal(parseProviderResponse("perplexity", { output_text: "OK" }), "OK");
   assert.equal(parseProviderResponse("grok", { choices: [{ message: { content: "OK" } }] }), "OK");
   assert.equal(readByok(headersFor("claude"), "chat").active, true);
   assert.equal(readByok({}, "chat").active, false);
@@ -197,11 +210,15 @@ test("query strings cannot carry a BYOK key and Test uses headers only", async (
         origin: "https://clipfarmer-epx.pages.dev",
         "content-type": "application/json",
         "x-clipfarmer": "1",
-        "cf-connecting-ip": "203.0.113.77"
+        "cf-connecting-ip": "203.0.113.77",
+        [BYOK_PROVIDER_HEADER]: "claude",
+        [BYOK_KEY_HEADER]: KEYS.claude
       },
       body: JSON.stringify({ task: "byok_test" })
     }), env, { waitUntil() {} });
     assert.equal(denied.status, 400);
+    const deniedBody = await denied.json();
+    assert.equal(JSON.stringify(deniedBody).includes(KEYS.claude), false);
     const tested = await postAi({ task: "byok_test" }, env, headersFor("claude"));
     assert.equal(tested.status, 200);
     const body = await tested.json();

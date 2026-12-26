@@ -47845,7 +47845,7 @@ async function aiWrite(moments, words) {
   if (!clips.some((c) => c.text.split(" ").length >= 4)) return null;
   const ctrl = new AbortController();
   const log = self.clipLog || {};
-  const waitMs = log.byok && log.byok.key ? 20000 : 9000;
+  const waitMs = log.byok && log.byok.key ? 35000 : 9000;
   const timer = setTimeout(() => ctrl.abort(), waitMs);
   try {
     const headers = { "content-type": "application/json", "x-clipfarmer": "1" };

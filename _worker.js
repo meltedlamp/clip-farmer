@@ -1232,6 +1232,7 @@ export default {
       return res;
     };
     if (request.method !== "POST") return finishAi(json({ error: "method" }, 405, { allow: "POST" }), {});
+    if (url.search) return finishAi(json({ error: "bad request" }, 400), {});
     const origin = request.headers.get("origin");
     if ((origin && origin !== url.origin) || request.headers.get("x-clipfarmer") !== "1") return finishAi(json({ error: "forbidden" }, 403), {});
     const raw = await request.text();

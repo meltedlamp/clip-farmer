@@ -333,12 +333,18 @@ body.kb-open:has(#shell) .fine { display: none; }
     font-size: clamp(1.55rem, 8vw, 2rem);
   }
 
-  body:has(#shell) .empty > p {
+  body:has(#shell) .empty > p:not(.phone-banner):not(.link-note) {
     font-size: 14px;
     display: -webkit-box;
     -webkit-line-clamp: 3;
     -webkit-box-orient: vertical;
     overflow: hidden;
+  }
+
+  body:has(#shell) .empty > .phone-banner {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
   }
 
   body:has(#shell) .start-actions .dropzone {
@@ -359,6 +365,19 @@ body.kb-open:has(#shell) .fine { display: none; }
   body:has(#shell) .phone-setup-btn {
     width: 100%;
     margin-top: 12px;
+  }
+
+  body:has(#shell) .empty .phone-banner,
+  body:has(#shell) .empty .phone-setup-btn {
+    text-align: left;
+  }
+
+  body.gen-mode:has(#shell) .composer {
+    max-height: 38dvh;
+  }
+
+  body.gen-mode:has(#shell) .thread {
+    min-height: 34dvh;
   }
 
   body:has(#shell) .chips {

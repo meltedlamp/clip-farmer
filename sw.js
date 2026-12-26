@@ -49,7 +49,9 @@ self.addEventListener("fetch", function (event) {
       return response;
     }).catch(function () {
       return caches.match(request).then(function (hit) {
-        return hit || caches.match("/app") || caches.match("/") || Response.error();
+        if (hit) return hit;
+        if (request.mode === "navigate") return caches.match("/app").then(function (appHit) { return appHit || caches.match("/") || Response.error(); });
+        return Response.error();
       });
     })
   );

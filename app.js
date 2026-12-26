@@ -215,7 +215,7 @@
     { id: "claude", name: "Claude", hint: "Anthropic Messages API" },
     { id: "chatgpt", name: "ChatGPT", hint: "OpenAI Chat Completions API" },
     { id: "gemini", name: "Gemini", hint: "Google AI Studio, free or paid key" },
-    { id: "perplexity", name: "Perplexity", hint: "Perplexity Chat Completions API" },
+    { id: "perplexity", name: "Perplexity", hint: "Perplexity Agent API" },
     { id: "grok", name: "Grok", hint: "xAI Chat Completions API" }
   ];
   function byokState() {
@@ -267,7 +267,7 @@
     return String(value == null ? "" : value)
       .replace(/(bearer\s+)[a-z0-9._\-+=\/]+/gi, "$1[redacted]")
       .replace(/\beyJ[a-zA-Z0-9_-]{10,}\.[a-zA-Z0-9._-]+\b/g, "[redacted-jwt]")
-      .replace(/\b(sb_secret_|sk-|ghp_|AIza)[A-Za-z0-9._-]+/g, "[redacted-key]")
+      .replace(/\b(sb_secret_|sk-ant-|sk-proj-|sk-|ghp_|xai-|pplx-|AIza)[A-Za-z0-9._-]+/g, "[redacted-key]")
       .slice(0, 400);
   }
   function reportError(info) {
@@ -303,7 +303,7 @@
   async function askAi(body, ms) {
     var ctrl = new AbortController();
     var wait = ms || 12000;
-    if (byokForTask(body && body.task).key) wait = Math.max(wait, 25000);
+    if (byokForTask(body && body.task).key) wait = Math.max(wait, 40000);
     var timer = window.setTimeout(function () { ctrl.abort(); }, wait);
     try {
       var payload = Object.assign({}, body, logMeta());
@@ -2498,7 +2498,7 @@
     getClip: getClip,
     clipCard: clipCard,
     ensureWorker: ensureWorker,
-    workerUrl: "app-worker.js?v=12",
+    workerUrl: "app-worker.js?v=13",
     byokForTask: byokForTask,
     logMeta: logMeta,
     apiHeaders: apiHeaders,
