@@ -25,6 +25,20 @@
     el.hidden = !text;
     el.textContent = text || "";
   }
+  function setDashError(text) {
+    var el = $("dash-error");
+    if (!el) return;
+    el.hidden = !text;
+    el.textContent = text || "";
+  }
+  function httpError(message, status) {
+    var err = new Error(message);
+    err.status = status || 0;
+    return err;
+  }
+  function isAuthFailure(err) {
+    return !!(err && (err.status === 401 || err.status === 403));
+  }
   function applyTheme(theme) {
     if (theme === "dark") document.documentElement.dataset.theme = "dark";
     else delete document.documentElement.dataset.theme;
@@ -55,10 +69,20 @@
   async function authRequest(path, options) {
     var cfg = config();
     if (!cfg.url || !cfg.key) throw new Error("Supabase sign-in is not configured on this site.");
-    var response = await fetch(cfg.url + path, options);
+    var response;
+    try {
+      response = await fetch(cfg.url + path, options);
+    } catch (e) {
+      throw httpError("Could not reach sign-in. Check your connection and try again.", 0);
+    }
     var text = await response.text();
-    var body = text ? JSON.parse(text) : null;
-    if (!response.ok) throw new Error((body && (body.msg || body.message || body.error_description || body.error)) || "Sign-in failed.");
+    var body = null;
+    if (text) {
+      try { body = JSON.parse(text); } catch (e) { body = null; }
+    }
+    if (!response.ok) {
+      throw httpError((body && (body.msg || body.message || body.error_description || body.error)) || "Sign-in failed.", response.status);
+    }
     return body;
   }
   async function refreshIfNeeded() {
@@ -69,14 +93,21 @@
       return session;
     }
     var cfg = config();
-    var body = await authRequest("/auth/v1/token?grant_type=refresh_token", {
-      method: "POST",
-      headers: { apikey: cfg.key, "Content-Type": "application/json" },
-      body: JSON.stringify({ refresh_token: session.refreshToken })
-    });
-    var next = sessionFromAuth(body);
-    writeSession(next);
-    return next;
+    try {
+      var body = await authRequest("/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { apikey: cfg.key, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: session.refreshToken })
+      });
+      var next = sessionFromAuth(body);
+      writeSession(next);
+      return next;
+    } catch (err) {
+      if (isAuthFailure(err) && $("dash") && !$("dash").hidden) {
+        await returnToLogin("Your session expired. Sign in again.");
+      }
+      throw err;
+    }
   }
   async function signOut() {
     var session = state.session || readSession();
@@ -115,8 +146,24 @@
     session.email = String((body && body.email) || "").toLowerCase();
     return session;
   }
+  function stopPoll() {
+    if (state.timer) clearInterval(state.timer);
+    state.timer = null;
+  }
+  async function returnToLogin(message) {
+    stopPoll();
+    await signOut();
+    show("gate-loading", false);
+    show("gate-denied", false);
+    show("dash", false);
+    show("gate-login", true);
+    $("sign-out").hidden = true;
+    setDashError("");
+    setError(message || "Your session expired. Sign in again.");
+  }
   async function denyIfNeeded(session) {
     if (session && ownerEmail(session.email)) return session;
+    stopPoll();
     await signOut();
     show("gate-loading", false);
     show("gate-login", false);
@@ -127,14 +174,23 @@
   }
   async function api(path) {
     var session = await refreshIfNeeded();
-    if (!session) throw new Error("Sign in again.");
-    var response = await fetch(path, { headers: { Authorization: "Bearer " + session.accessToken } });
-    var data = await response.json().catch(function () { return {}; });
-    if (response.status === 401 || response.status === 403) {
-      await denyIfNeeded({ email: "denied" });
-      throw new Error(data.message || "Access restricted to meltedlamp1@gmail.com");
+    if (!session) throw httpError("Sign in again.", 401);
+    var response;
+    try {
+      response = await fetch(path, { headers: { Authorization: "Bearer " + session.accessToken } });
+    } catch (e) {
+      throw httpError("Could not reach the admin API. Check your connection and try again.", 0);
     }
-    if (!response.ok) throw new Error(data.message || data.error || "Admin request failed.");
+    var data = await response.json().catch(function () { return {}; });
+    if (response.status === 401) {
+      await returnToLogin("Your session expired. Sign in again.");
+      throw httpError("Your session expired. Sign in again.", 401);
+    }
+    if (response.status === 403) {
+      await denyIfNeeded({ email: "denied" });
+      throw httpError(data.message || "Access restricted to meltedlamp1@gmail.com", 403);
+    }
+    if (!response.ok) throw httpError(data.message || data.error || "Admin request failed.", response.status);
     return data;
   }
   function relTime(iso) {
@@ -287,25 +343,40 @@
       list.appendChild(card);
     });
   }
+  function reportDashFailure(err) {
+    if ($("dash").hidden) return;
+    var message = (err && err.message) || "Admin request failed.";
+    setDashError(message);
+    $("refresh-status").textContent = message;
+  }
+  function safeRefresh() {
+    return refresh().catch(reportDashFailure);
+  }
   async function refresh() {
     if (state.paused && state.lastRefresh) return;
-    var overview = await api("/api/admin/overview");
-    renderKpis(overview);
-    var live = await api("/api/admin/sessions?filter=active");
-    renderLive(live.sessions || []);
-    var q = encodeURIComponent($("session-q").value || "");
-    var sessions = await api("/api/admin/sessions?filter=" + encodeURIComponent($("session-filter").value) + "&task=" + encodeURIComponent($("session-task").value) + "&q=" + q);
-    renderSessions(sessions.sessions || []);
-    var errors = await api("/api/admin/errors?source=" + encodeURIComponent($("error-source").value) + "&severity=" + encodeURIComponent($("error-severity").value) + "&q=" + encodeURIComponent($("error-q").value || ""));
-    renderErrors(errors);
-    if (state.selectedId && state.tab === "sessions") await openSession(state.selectedId);
-    state.lastRefresh = Date.now();
-    $("refresh-status").textContent = "Updated just now";
+    try {
+      var overview = await api("/api/admin/overview");
+      renderKpis(overview);
+      var live = await api("/api/admin/sessions?filter=active");
+      renderLive(live.sessions || []);
+      var q = encodeURIComponent($("session-q").value || "");
+      var sessions = await api("/api/admin/sessions?filter=" + encodeURIComponent($("session-filter").value) + "&task=" + encodeURIComponent($("session-task").value) + "&q=" + q);
+      renderSessions(sessions.sessions || []);
+      var errors = await api("/api/admin/errors?source=" + encodeURIComponent($("error-source").value) + "&severity=" + encodeURIComponent($("error-severity").value) + "&q=" + encodeURIComponent($("error-q").value || ""));
+      renderErrors(errors);
+      if (state.selectedId && state.tab === "sessions") await openSession(state.selectedId);
+      state.lastRefresh = Date.now();
+      $("refresh-status").textContent = "Updated just now";
+      setDashError("");
+    } catch (err) {
+      reportDashFailure(err);
+      throw err;
+    }
   }
   function startPoll() {
-    if (state.timer) clearInterval(state.timer);
+    stopPoll();
     state.timer = setInterval(function () {
-      if (!state.paused) refresh().catch(function (err) { $("refresh-status").textContent = err.message; });
+      if (!state.paused) safeRefresh();
       else $("refresh-status").textContent = "Auto-refresh paused";
     }, POLL_MS);
   }
@@ -316,8 +387,10 @@
     show("gate-denied", false);
     show("dash", true);
     $("sign-out").hidden = false;
-    await refresh();
-    startPoll();
+    try {
+      await refresh();
+    } catch (e) {}
+    if (!$("dash").hidden) startPoll();
   }
   async function boot() {
     try {
@@ -330,10 +403,20 @@
       try {
         session = await fillEmail(await refreshIfNeeded() || session);
         session = await denyIfNeeded(session);
-        if (session) return enterDash(session);
+        if (session) {
+          await enterDash(session);
+          return;
+        }
         return;
       } catch (e) {
-        writeSession(null);
+        if (isAuthFailure(e)) writeSession(null);
+        show("gate-loading", false);
+        show("gate-denied", false);
+        show("dash", false);
+        show("gate-login", true);
+        $("sign-out").hidden = true;
+        setError((e && e.message) || "Sign-in failed.");
+        return;
       }
     }
     show("gate-loading", false);
@@ -378,6 +461,12 @@
   $("magic-form").addEventListener("submit", async function (event) {
     event.preventDefault();
     setError("");
+    var button = $("magic-submit") || event.target.querySelector('button[type="submit"]');
+    var original = button ? button.textContent : "Email a magic link";
+    if (button) {
+      button.disabled = true;
+      button.textContent = "Sending magic link…";
+    }
     try {
       var cfg = config();
       await authRequest("/auth/v1/otp?redirect_to=" + encodeURIComponent(location.origin + "/admin"), {
@@ -391,11 +480,17 @@
       $("login-notice").hidden = false;
       $("login-notice").textContent = "Check meltedlamp1@gmail.com for the magic link.";
     } catch (err) { setError(err.message); }
+    finally {
+      if (button) {
+        button.disabled = false;
+        button.textContent = original;
+      }
+    }
   });
   $("refresh").addEventListener("click", function () {
     state.paused = false;
     $("pause").checked = false;
-    refresh().catch(function (err) { $("refresh-status").textContent = err.message; });
+    safeRefresh();
   });
   $("pause").addEventListener("change", function () {
     state.paused = $("pause").checked;
@@ -403,13 +498,13 @@
   ["tab-live", "tab-sessions", "tab-errors"].forEach(function (id) {
     $(id).addEventListener("click", function () { setTab(id.replace("tab-", "")); });
   });
-  $("session-filters").addEventListener("submit", function (event) { event.preventDefault(); refresh(); });
-  $("session-q").addEventListener("change", function () { refresh(); });
-  $("session-filter").addEventListener("change", function () { refresh(); });
-  $("session-task").addEventListener("change", function () { refresh(); });
-  $("error-q").addEventListener("change", function () { refresh(); });
-  $("error-source").addEventListener("change", function () { refresh(); });
-  $("error-severity").addEventListener("change", function () { refresh(); });
+  $("session-filters").addEventListener("submit", function (event) { event.preventDefault(); safeRefresh(); });
+  $("session-q").addEventListener("change", function () { safeRefresh(); });
+  $("session-filter").addEventListener("change", function () { safeRefresh(); });
+  $("session-task").addEventListener("change", function () { safeRefresh(); });
+  $("error-q").addEventListener("change", function () { safeRefresh(); });
+  $("error-source").addEventListener("change", function () { safeRefresh(); });
+  $("error-severity").addEventListener("change", function () { safeRefresh(); });
 
   boot();
 })();
