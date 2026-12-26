@@ -8,7 +8,7 @@
     <title>Admin · Clip Farmer</title>
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="tokens.css?v=2" />
-    <link rel="stylesheet" href="admin.css?v=3" />
+    <link rel="stylesheet" href="admin.css?v=4" />
     <link rel="stylesheet" href="phone.css?v=3" />
   </head>
   <body>
@@ -49,7 +49,7 @@
           <button class="btn" type="submit">Sign in with password</button>
         </form>
         <form id="magic-form">
-          <button class="btn" type="submit">Email a magic link</button>
+          <button class="btn" id="magic-submit" type="submit">Email a magic link</button>
         </form>
         <p class="form-error" id="login-error" role="alert" hidden></p>
       </section>
@@ -72,6 +72,7 @@
             <span class="muted" id="refresh-status">Updated just now</span>
           </div>
         </div>
+        <p class="form-error dash-error" id="dash-error" role="alert" hidden></p>
 
         <div class="kpis" id="kpis">
           <article class="kpi"><span>Active right now</span><strong id="kpi-active">0</strong><em>Last 5 min</em></article>
@@ -144,6 +145,6 @@
     </main>
 
     <script src="auth-config.js"></script>
-    <script src="admin.js?v=1"></script>
+    <script src="admin.js?v=2"></script>
   </body>
 </html>
