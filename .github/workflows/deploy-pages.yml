@@ -45,7 +45,7 @@ jobs:
           # installer/, supabase/, tests/, .github/, markdown, package files,
           # or netlify.toml.
           shopt -s nullglob
-          for path in *.html *.css *.js *.svg version.json _headers _routes.json; do
+          for path in *.html *.css *.js *.svg version.json _headers _routes.json og-image.png robots.txt sitemap.xml; do
             cp -a "$path" _site/
           done
           for dir in screens fonts vendor media download; do
@@ -81,6 +81,9 @@ jobs:
           test -f _site/auth-config.js
           test -f _site/_headers
           test -f _site/_routes.json
+          test -f _site/og-image.png
+          test -f _site/robots.txt
+          test -f _site/sitemap.xml
           test -d _site/screens
           test -d _site/vendor
           test -d _site/download
