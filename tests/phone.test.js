@@ -149,6 +149,9 @@ test("PWA manifest, icons, and phone setup markup are present", () => {
   assert.match(deploy, /manifest\.webmanifest/);
   assert.match(deploy, /icons/);
   assert.match(deploy, /_site\/byok\.js/);
+  assert.match(deploy, /::warning title=Cloudflare deploy skipped::/);
+  assert.match(deploy, /Deployment was skipped because Cloudflare secrets are not configured/);
+  assert.match(deploy, /GITHUB_STEP_SUMMARY/);
   const sw = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
   assert.match(sw, /request\.mode === "navigate"/);
 });

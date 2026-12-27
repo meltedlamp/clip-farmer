@@ -109,6 +109,7 @@ function createAdminEnv(fetchImpl, storedSession) {
   ids.forEach((id) => { nodes[id] = el(id); });
   nodes["gate-login"].hidden = true;
   nodes["gate-denied"].hidden = true;
+  nodes.google.hidden = true;
   nodes.dash.hidden = true;
   nodes["sign-out"].hidden = true;
   nodes["login-error"].hidden = true;
@@ -268,4 +269,27 @@ test("magic link button shows a pending label while the request is in flight", a
   assert.equal(env.nodes["magic-submit"].disabled, false);
   assert.equal(env.nodes["magic-submit"].textContent, "Email a magic link");
   assert.equal(env.nodes["login-notice"].hidden, false);
+});
+
+test("admin hides Sign in with Google unless Supabase reports the provider enabled", async () => {
+  const disabled = createAdminEnv(async (url) => {
+    if (String(url).includes("/auth/v1/settings")) {
+      return jsonResponse({ external: { google: false, email: true } }, 200);
+    }
+    return jsonResponse({}, 200);
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(disabled.nodes["gate-login"].hidden, false);
+  assert.equal(disabled.nodes.google.hidden, true);
+  assert.match(read("admin.html"), /id="google"[^>]*hidden/);
+  assert.match(read("admin.js"), /\/auth\/v1\/settings/);
+
+  const enabled = createAdminEnv(async (url) => {
+    if (String(url).includes("/auth/v1/settings")) {
+      return jsonResponse({ external: { google: true, email: true } }, 200);
+    }
+    return jsonResponse({}, 200);
+  });
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  assert.equal(enabled.nodes.google.hidden, false);
 });

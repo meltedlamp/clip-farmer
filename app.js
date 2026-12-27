@@ -2453,7 +2453,7 @@
     var banner = document.getElementById("phone-banner");
     if (banner && mode.on) {
       banner.hidden = false;
-      banner.textContent = "Phone Mode is on. Videos under 5 minutes work best, keep this tab open, and use Save to Phone / Share when a clip is ready. Heavy helpers stay off so the browser does not run out of memory.";
+      banner.textContent = "Phone Mode is on. Videos under 5 minutes work best. Keep this tab open, then use Save to Phone / Share.";
     }
     var openBtn = document.getElementById("phone-setup-open");
     var topBtn = document.getElementById("phone-setup-top");

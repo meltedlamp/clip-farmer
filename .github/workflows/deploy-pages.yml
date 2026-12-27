@@ -29,7 +29,13 @@ jobs:
           set -euo pipefail
           if [ -z "${CLOUDFLARE_API_TOKEN}" ] || [ -z "${CLOUDFLARE_ACCOUNT_ID}" ]; then
             echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::notice title=Cloudflare deploy skipped::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set. Add both repository secrets to deploy the web app to the clipfarmer Pages project (clipfarmer-epx.pages.dev). This job stays green until then."
+            echo "::warning title=Cloudflare deploy skipped::Deployment was skipped because Cloudflare secrets are not configured. Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID as repository secrets to deploy the web app to the clipfarmer Pages project (clipfarmer-epx.pages.dev). This job stays green, but nothing was published."
+            {
+              echo "### Cloudflare Pages deploy skipped"
+              echo
+              echo "Deployment was skipped because \`CLOUDFLARE_API_TOKEN\` or \`CLOUDFLARE_ACCOUNT_ID\` is not configured."
+              echo "No files were published to clipfarmer-epx.pages.dev."
+            } >> "$GITHUB_STEP_SUMMARY"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
