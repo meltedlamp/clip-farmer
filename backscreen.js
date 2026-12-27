@@ -57,7 +57,7 @@
   var clips = [];
   var particles = [];
   var shards = [];
-  var huntWait = 2.4;
+  var huntWait = 1.2;
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -260,7 +260,7 @@
       y: pose.y,
       heading: pose.heading,
       look: pose.heading,
-      speed: (mobileMq.matches ? 28 : 44),
+      speed: (mobileMq.matches ? 56 : 88),
       state: "enter",
       target: null,
       silk: 0,
@@ -279,9 +279,9 @@
       bob: 0,
       shift: 0,
       settle: 0,
-      fidget: 0.8,
+      fidget: 0.42,
       pauseCool: 0,
-      stepCool: 0.16,
+      stepCool: 0.08,
       stalkT: 0,
       swingGroup: -1,
       nextGroup: 0,
@@ -472,7 +472,7 @@
 
     if (s.swingGroup >= 0) {
       var done = true;
-      var swingDur = s.state === "strike" ? 0.24 : 0.44;
+      var swingDur = s.state === "strike" ? 0.12 : 0.22;
       var peak = 0;
       for (i = 0; i < s.legs.length; i++) {
         leg = s.legs[i];
@@ -520,9 +520,9 @@
         s.nextGroup = 1 - s.swingGroup;
         s.swingGroup = -1;
         s.bob = 0;
-        s.stepCool = 0.12 + Math.random() * 0.07;
-        s.settle = 0.34 + Math.random() * 0.16;
-        s.fidget = 0.72 + Math.random() * 0.36;
+        s.stepCool = 0.05 + Math.random() * 0.04;
+        s.settle = 0.14 + Math.random() * 0.08;
+        s.fidget = 0.38 + Math.random() * 0.22;
       }
       return;
     }
@@ -697,7 +697,7 @@
 
     if (s.state === "enter" && s.x > 52 && s.x < cssW - 52 && s.y > 52 && s.y < viewH() - 52) {
       s.state = "pause";
-      s.pauseT = 0.28 + Math.random() * 0.22;
+      s.pauseT = 0.14 + Math.random() * 0.1;
       pickRoamPoint(s);
     }
 
@@ -717,7 +717,7 @@
 
     var desired = s.heading;
     var speed = s.speed;
-    var turnRate = 0.72;
+    var turnRate = 1.44;
 
     s.pauseCool = Math.max(0, (s.pauseCool || 0) - dt);
 
@@ -727,16 +727,16 @@
       desired = s.heading + Math.sin(s.wanderT * 0.35) * 0.08;
       if (s.pauseT <= 0) {
         s.state = "wander";
-        s.pauseCool = 2.6 + Math.random() * 1.4;
+        s.pauseCool = 2.1 + Math.random() * 1.1;
       }
     } else if (s.state === "enter") {
       speed = s.speed * 0.92;
       desired = s.heading;
-      turnRate = 0.55;
+      turnRate = 1.1;
     } else if (s.state === "exit") {
       speed = s.speed * 0.88;
       desired = exitHeading(s);
-      turnRate = 0.6;
+      turnRate = 1.2;
       if (offscreen(s)) {
         var next = (s.exitEdge + 1 + Math.floor(Math.random() * 3)) % 4;
         spider = makeSpider(next);
@@ -757,7 +757,7 @@
         desired = Math.atan2(live.cy - s.y, live.cx - s.x);
         var dist = hypot(live.cx - s.x, live.cy - s.y);
         speed = dist > 120 ? s.speed * 1.05 : s.speed * 0.84;
-        turnRate = 0.95;
+        turnRate = 1.9;
         if (s.stalkT > 4.8) {
           var nearer = pickTarget();
           if (nearer) s.target = nearer;
@@ -771,42 +771,42 @@
       }
     } else if (s.state === "lock") {
       speed = 0;
-      turnRate = 1.05;
+      turnRate = 2.1;
       if (s.target) desired = Math.atan2(s.target.cy - s.y, s.target.cx - s.x);
       s.eatT += dt;
-      if (s.eatT > 0.55) {
+      if (s.eatT > 0.36) {
         s.state = "strike";
         s.silk = 0;
         s.eatT = 0;
       }
     } else if (s.state === "strike") {
       speed = s.pounce ? s.speed * 1.65 : 0;
-      turnRate = 1.4;
+      turnRate = 2.8;
       if (s.target) desired = Math.atan2(s.target.cy - s.y, s.target.cx - s.x);
       s.eatT += dt;
-      if (!s.pounce) s.silk = s.eatT < 0.16 ? s.eatT / 0.16 : s.eatT < 0.34 ? 1 : Math.max(0, 1 - (s.eatT - 0.34) / 0.14);
-      if (s.eatT > 0.18 && s.target && s.target.card.eaten === 0) {
+      if (!s.pounce) s.silk = s.eatT < 0.12 ? s.eatT / 0.12 : s.eatT < 0.26 ? 1 : Math.max(0, 1 - (s.eatT - 0.26) / 0.1);
+      if (s.eatT > 0.14 && s.target && s.target.card.eaten === 0) {
         s.target.card.eaten = 0.001;
         s.target.card.flash = 1;
         burst(s.target.pos, s.mouthX, s.mouthY);
       }
-      if (s.eatT > 0.5) {
+      if (s.eatT > 0.38) {
         if (s.target) spawnClips(s.target.cx, s.target.cy, s.target.card.spec);
         s.state = "pause";
-        s.pauseT = 0.85;
+        s.pauseT = 0.42;
         s.target = null;
         s.silk = 0;
-        huntWait = 4.6 + Math.random() * 1.8;
+        huntWait = 2.6 + Math.random() * 1.1;
       }
     } else {
       s.roamPick -= dt;
       if (s.roamPick <= 0 || hypot(s.roamX - s.x, s.roamY - s.y) < 46) pickRoamPoint(s);
       desired = Math.atan2(s.roamY - s.y, s.roamX - s.x);
       speed = s.speed;
-      turnRate = 0.58;
+      turnRate = 1.16;
       if (s.pauseCool <= 0 && s.wanderT > 3.4 && Math.sin(s.wanderT * 0.27) > 0.94) {
         s.state = "pause";
-        s.pauseT = 0.42 + Math.random() * 0.38;
+        s.pauseT = 0.2 + Math.random() * 0.16;
       }
       if (s.x < 86) desired = 0.12;
       if (s.x > cssW - 86) desired = Math.PI - 0.12;
@@ -830,8 +830,8 @@
     s.look += angDiff(s.look, lookTarget) * Math.min(1, dt * 1.6);
     if (s.settle > 0) {
       if (s.state === "enter" || s.state === "exit") speed *= 0.9;
-      else if (s.state === "stalk" || s.state === "strike") speed *= 0.42;
-      else speed *= 0.04;
+      else if (s.state === "stalk" || s.state === "strike") speed *= 0.62;
+      else speed *= 0.22;
     }
     else if (s.swingGroup >= 0) speed *= 0.92;
     else if (overstretched(0) || overstretched(1)) speed *= 0.42;
@@ -1347,7 +1347,7 @@
     if (!running) return;
     raf = window.requestAnimationFrame(frame);
     if (!last) last = now;
-    var dt = Math.min(0.033, (now - last) / 1000);
+    var dt = Math.min(0.05, (now - last) / 1000);
     last = now;
     time += dt;
     stepCards(dt);
@@ -1370,7 +1370,7 @@
     clips = [];
     particles = [];
     shards = [];
-    huntWait = 1.15;
+    huntWait = 0.7;
     updateLegs(0);
     paint();
   }

@@ -11,7 +11,7 @@ test("landing page ships a CSP-safe backscreen canvas and external script", () =
   assert.equal(existsSync(new URL("../backscreen.js", import.meta.url)), true);
   assert.match(html, /id="backscreen"/);
   assert.match(html, /class="backscreen-scrim"/);
-  assert.match(html, /<script src="backscreen\.js\?v=14" defer><\/script>/);
+  assert.match(html, /<script src="backscreen\.js\?v=15" defer><\/script>/);
   const inlineScripts = html.match(/<script(?![^>]*\bsrc=)[^>]*>[\s\S]*?<\/script>/g) || [];
   for (const block of inlineScripts) {
     assert.equal(block.includes("backscreen"), false);
