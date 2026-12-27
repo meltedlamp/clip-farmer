@@ -3338,3 +3338,85 @@ h2 {
 .legal a { color: var(--sand-text); text-underline-offset: 3px; }
 .home-trust { display: flex; flex-wrap: wrap; gap: 8px 16px; margin: 14px 0 0; padding: 0; list-style: none; color: var(--muted); font-size: var(--fs-small); }
 .home-trust li::before { content: "\2713  "; color: var(--sand-text); }
+
+/* Prototype: drifting stream-feed backscreen behind the landing hero. */
+.hero.has-backscreen {
+  background: #0b0a10;
+  color: #f6f3ec;
+}
+.backscreen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+.backscreen-scrim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(90deg, rgba(11, 10, 16, 0.74) 0%, rgba(11, 10, 16, 0.46) 38%, rgba(11, 10, 16, 0.14) 68%, rgba(11, 10, 16, 0.26) 100%),
+    linear-gradient(180deg, rgba(11, 10, 16, 0.22) 0%, rgba(11, 10, 16, 0.08) 38%, rgba(11, 10, 16, 0.62) 100%);
+}
+.hero.has-backscreen .wrap,
+.hero.has-backscreen .hero-grid {
+  position: relative;
+  z-index: 2;
+}
+.hero.has-backscreen h1 {
+  color: #f7f4ef;
+}
+.hero.has-backscreen .lede,
+.hero.has-backscreen .home-trust,
+.hero.has-backscreen .byline {
+  color: #d4cce0;
+}
+.hero.has-backscreen .home-trust li::before {
+  color: #ff8a4c;
+}
+.hero.has-backscreen .btn-ghost {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.28);
+  color: #f6f3ec;
+}
+.hero.has-backscreen .btn-ghost:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+.hero.has-backscreen .prompt-chip {
+  background: rgba(12, 10, 18, 0.62);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #ddd6e8;
+}
+.hero.has-backscreen .prompt-chip span {
+  color: #f6f3ec;
+}
+.hero.has-backscreen .phone-show-label {
+  color: #d4cce0;
+}
+.hero.has-backscreen .actions .btn {
+  flex: 0 0 auto;
+  height: 42px;
+  min-height: 42px;
+}
+@media (max-width: 915px) {
+  .hero.has-backscreen .actions .btn {
+    height: 48px;
+    min-height: 48px;
+  }
+}
+@media (max-width: 800px) {
+  .backscreen-scrim {
+    background:
+      linear-gradient(180deg, rgba(11, 10, 16, 0.78) 0%, rgba(11, 10, 16, 0.58) 42%, rgba(11, 10, 16, 0.7) 100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .backscreen-scrim {
+    background:
+      linear-gradient(90deg, rgba(11, 10, 16, 0.9) 0%, rgba(11, 10, 16, 0.7) 50%, rgba(11, 10, 16, 0.62) 100%);
+  }
+}
