@@ -182,6 +182,19 @@ export async function insertMessages(env, rows) {
   });
 }
 
+const PROBE_STATUSES = [403, 404, 405];
+const MALFORMED_AI_ERRORS = ["method", "forbidden", "bad request", "bad json", "unknown task", "no message", "too big"];
+
+export function isProbeStatus(status) {
+  return PROBE_STATUSES.indexOf(Number(status)) >= 0;
+}
+
+export function isMalformedAiError(status, payload) {
+  if (isProbeStatus(status)) return true;
+  const code = String((payload && (payload.error || payload.code)) || "").trim().toLowerCase();
+  return Number(status) === 400 && MALFORMED_AI_ERRORS.indexOf(code) >= 0;
+}
+
 export function userContentFromBody(body) {
   const task = body && body.task;
   if (task === "chat") {
@@ -222,18 +235,35 @@ export function assistantContentFromResponse(task, payload, binary) {
   return cleanText(JSON.stringify(payload), 1000);
 }
 
+export function shouldLogChatTurn(body, response, payload) {
+  if (!response) return false;
+  const status = response.status;
+  if (isProbeStatus(status)) return false;
+  if (!response.ok) {
+    if (isMalformedAiError(status, payload || {})) return false;
+    if (!(body && body.task)) return false;
+    if (body.task === "chat") {
+      const userText = userContentFromBody(body || {});
+      if (!userText || userText === "(empty chat)") return false;
+    }
+  }
+  return true;
+}
+
 export async function logChatTurn(env, request, body, response) {
   if (!loggingConfigured(env)) return;
+  let payload = null;
+  const type = response && response.headers ? (response.headers.get("content-type") || "") : "";
+  if (response && /json/.test(type)) {
+    try { payload = await response.clone().json(); } catch (e) { payload = null; }
+  }
+  if (!shouldLogChatTurn(body, response, payload)) return;
   const sessionId = validSessionId(body && body.sessionId);
   if (!sessionId) return;
   const user = await optionalUser(request, env);
   const swarm = response && response.headers ? response.headers.get("x-cf-swarm") : "";
-  let payload = null;
   let binary = false;
-  const type = response && response.headers ? (response.headers.get("content-type") || "") : "";
-  if (response && /json/.test(type)) {
-    try { payload = await response.clone().json(); } catch (e) { payload = null; }
-  } else if (response && response.ok) {
+  if (!(response && /json/.test(type)) && response && response.ok) {
     binary = true;
   }
   const task = cleanText(body && body.task, 40);
@@ -411,17 +441,19 @@ export async function inspectAiOutcome(env, request, body, response) {
   if (status >= 400) {
     let payload = {};
     try { payload = await response.clone().json(); } catch (e) { payload = {}; }
-    await logErrorEvent(env, {
-      session_id: body && body.sessionId,
-      source: "worker",
-      severity: status >= 500 ? "error" : "warn",
-      code: payload.error || String(status),
-      route: "/api/ai",
-      message: payload.message || payload.error || ("AI request failed with " + status),
-      details: { task: body && body.task, status },
-      page_path: body && body.pagePath,
-      user_agent: request.headers.get("user-agent")
-    });
+    if (!isProbeStatus(status) && !isMalformedAiError(status, payload)) {
+      await logErrorEvent(env, {
+        session_id: body && body.sessionId,
+        source: "worker",
+        severity: status >= 500 ? "error" : "warn",
+        code: payload.error || String(status),
+        route: "/api/ai",
+        message: payload.message || payload.error || ("AI request failed with " + status),
+        details: { task: body && body.task, status },
+        page_path: body && body.pagePath,
+        user_agent: request.headers.get("user-agent")
+      });
+    }
   }
   if (swarm.flagged) {
     await logErrorEvent(env, {
@@ -451,7 +483,7 @@ export async function inspectClipserverOutcome(env, request, response) {
   const offline = code === "server_offline" || response.status === 503;
   const failedJob = payload && payload.status === "failed";
   const backend = payload && payload.backend ? payload.backend : (String(code || "").indexOf("fallback") === 0 ? "github-actions" : null);
-  if (response.status >= 400 || offline || failedJob) {
+  if ((response.status >= 400 || offline || failedJob) && !isProbeStatus(response.status)) {
     const jobMessage = payload && payload.error && typeof payload.error === "object" ? payload.error.message : null;
     await logErrorEvent(env, {
       source: "clipserver",

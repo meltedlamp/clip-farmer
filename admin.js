@@ -392,11 +392,33 @@
     } catch (e) {}
     if (!$("dash").hidden) startPoll();
   }
+  async function googleProviderEnabled() {
+    var cfg = config();
+    if (!cfg.url || !cfg.key) return false;
+    try {
+      var settings = await authRequest("/auth/v1/settings", {
+        headers: { apikey: cfg.key }
+      });
+      return !!(settings && settings.external && settings.external.google === true);
+    } catch (e) {
+      return false;
+    }
+  }
+  async function syncGoogleButton() {
+    var button = $("google");
+    if (!button) return;
+    button.hidden = true;
+    var enabled = await googleProviderEnabled();
+    button.hidden = !enabled;
+    if (enabled) button.classList.add("primary");
+    else button.classList.remove("primary");
+  }
   async function boot() {
     try {
       if (localStorage.getItem("cf-theme") === "dark") applyTheme("dark");
       else applyTheme("light");
     } catch (e) { applyTheme("light"); }
+    await syncGoogleButton();
     var hashed = await consumeHash();
     var session = hashed || readSession();
     if (session) {
@@ -434,9 +456,14 @@
     show("gate-denied", false);
     show("gate-login", true);
   });
-  $("google").addEventListener("click", function () {
+  $("google").addEventListener("click", async function () {
     var cfg = config();
     if (!cfg.url || !cfg.key) { setError("Supabase sign-in is not configured on this site."); return; }
+    if ($("google").hidden || !(await googleProviderEnabled())) {
+      $("google").hidden = true;
+      setError("Google sign-in is not enabled. Use email and password, or a magic link.");
+      return;
+    }
     var redirect = encodeURIComponent(location.origin + "/admin");
     location.href = cfg.url + "/auth/v1/authorize?provider=google&redirect_to=" + redirect + "&apikey=" + encodeURIComponent(cfg.key);
   });

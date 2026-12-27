@@ -268,6 +268,8 @@ body.kb-open:has(#shell) .fine { display: none; }
 
   body:has(#shell) .thread {
     min-height: 28dvh;
+    padding: 12px 14px 20px;
+    scroll-padding-bottom: 20px;
   }
 
   body:has(#shell) .prose button,
@@ -330,13 +332,13 @@ body.kb-open:has(#shell) .fine { display: none; }
   }
 
   body:has(#shell) .empty h1 {
-    font-size: clamp(1.55rem, 8vw, 2rem);
+    font-size: clamp(1.45rem, 7.4vw, 1.85rem);
   }
 
   body:has(#shell) .empty > p:not(.phone-banner):not(.link-note) {
     font-size: 14px;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
@@ -345,11 +347,27 @@ body.kb-open:has(#shell) .fine { display: none; }
     display: block;
     overflow: visible;
     -webkit-line-clamp: unset;
+    padding: 8px 10px;
+    font-size: 13px;
+    line-height: 1.35;
+  }
+
+  body:has(#shell) .start-actions {
+    margin-top: 4px;
   }
 
   body:has(#shell) .start-actions .dropzone {
-    padding-block: 12px;
+    padding-block: 10px;
+    margin-top: 6px;
+  }
+
+  body:has(#shell) .trust-row {
     margin-top: 8px;
+    gap: 6px;
+  }
+
+  body:has(#shell) .trust-row li {
+    padding: 4px 10px;
   }
 
   body:has(#shell) .fine {
@@ -364,7 +382,7 @@ body.kb-open:has(#shell) .fine { display: none; }
 
   body:has(#shell) .phone-setup-btn {
     width: 100%;
-    margin-top: 12px;
+    margin-top: 8px;
   }
 
   body:has(#shell) .empty .phone-banner,

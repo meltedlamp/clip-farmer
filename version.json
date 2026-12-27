@@ -1,9 +1,11 @@
 {
- "version": "2.1",
- "released": "2026-12-15",
+ "version": "2.2",
+ "released": "2026-12-21",
  "notes": [
-  "Setup is much faster: about a minute, and you don't need to install Python first.",
-  "Clip Farmer now tells you when a new version is ready and updates in one click."
+  "The chat talks more naturally: it replies like a friendly sidekick, streams its answers, and only starts making clips when you actually ask for them.",
+  "Finished clips can now be rated 1 to 10 by the free AI models, with tips. Ratings are only advice and never change your clip.",
+  "Two more free AI options: SambaNova and Cloudflare Workers AI (add their keys to .env if you want them).",
+  "Setup no longer replaces a Clip Farmer desktop icon that points to another Clip Farmer folder; it adds a separate one instead."
  ],
  "downloads": {
   "Windows": "/download/ClipFarmer-Windows.zip",
@@ -11,8 +13,9 @@
   "Linux": "/download/ClipFarmer-Linux.zip"
  },
  "sha256": {
-  "Windows": "01d93349b520d1242faaedfba8e80655021ff331ea71bafe617f9f0a3cc89b2a",
-  "Mac": "53317e782fc3a7ccf2a022d78fc84f5a901e46d5f521e63b47625a0897420347",
-  "Linux": "224653f1e98cf9e132529b55e37631c02de92a63e51507f4f138e9e3c8d520dd"
+  "Windows": "13de9fc23c8a1c317477cb8720b4f7b8eae01553a215eeb0c1183c1e109cd605",
+  "Mac": "d138c239913a6284a159b694342664dee8b4164d9c7843a1ae797c045e8b3f8f",
+  "Linux": "66abb1de9917456a003d3a2bfcae0a589db000e0e8994839de72becf28a38bbb"
  }
 }
+

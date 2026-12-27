@@ -9,7 +9,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
     <link rel="stylesheet" href="tokens.css?v=2" />
     <link rel="stylesheet" href="admin.css?v=4" />
-    <link rel="stylesheet" href="phone.css?v=3" />
+    <link rel="stylesheet" href="phone.css?v=4" />
   </head>
   <body>
     <a class="skip" href="#main">Skip to dashboard</a>
@@ -38,7 +38,7 @@
         <h1>Owner sign-in</h1>
         <p class="lede">This dashboard is locked to <strong>meltedlamp1@gmail.com</strong>.</p>
         <p class="notice" id="login-notice" hidden></p>
-        <button class="btn primary" id="google" type="button">Sign in with Google</button>
+        <button class="btn" id="google" type="button" hidden>Sign in with Google</button>
         <form id="password-form">
           <label>Email
             <input name="email" type="email" value="meltedlamp1@gmail.com" autocomplete="username" required />
@@ -46,7 +46,7 @@
           <label>Password
             <input name="password" type="password" autocomplete="current-password" minlength="8" />
           </label>
-          <button class="btn" type="submit">Sign in with password</button>
+          <button class="btn primary" type="submit">Sign in with password</button>
         </form>
         <form id="magic-form">
           <button class="btn" id="magic-submit" type="submit">Email a magic link</button>
@@ -145,6 +145,6 @@
     </main>
 
     <script src="auth-config.js"></script>
-    <script src="admin.js?v=2"></script>
+    <script src="admin.js?v=3"></script>
   </body>
 </html>

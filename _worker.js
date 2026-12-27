@@ -1170,8 +1170,8 @@ async function handleClipServer(request, env) {
 }
 // ===== end clipserver relay =====
 
-// ===== desktop downloads (zips are stored as ~2 MB parts in /download/parts/ and joined here) =====
-const DL_PARTS = {"ClipFarmer-Windows.zip": {"n": 3, "size": 5471552, "sha256": "01d93349b520d1242faaedfba8e80655021ff331ea71bafe617f9f0a3cc89b2a"}, "ClipFarmer-Mac.zip": {"n": 3, "size": 5470744, "sha256": "53317e782fc3a7ccf2a022d78fc84f5a901e46d5f521e63b47625a0897420347"}, "ClipFarmer-Linux.zip": {"n": 3, "size": 5470281, "sha256": "224653f1e98cf9e132529b55e37631c02de92a63e51507f4f138e9e3c8d520dd"}};
+// ===== desktop downloads (zips are stored as ~400 KB parts in /download/parts/ and joined here) =====
+const DL_PARTS = {"ClipFarmer-Windows.zip": {"n": 14, "size": 5493960, "sha256": "13de9fc23c8a1c317477cb8720b4f7b8eae01553a215eeb0c1183c1e109cd605"}, "ClipFarmer-Mac.zip": {"n": 14, "size": 5493136, "sha256": "d138c239913a6284a159b694342664dee8b4164d9c7843a1ae797c045e8b3f8f"}, "ClipFarmer-Linux.zip": {"n": 14, "size": 5492681, "sha256": "66abb1de9917456a003d3a2bfcae0a589db000e0e8994839de72becf28a38bbb"}};
 function serveDownload(request, env, ctx, name) {
   const info = DL_PARTS[name];
   if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405, headers: { allow: "GET, HEAD" } });

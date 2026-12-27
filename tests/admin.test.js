@@ -269,3 +269,97 @@ test("AI logging never delays the response when Supabase is down", async () => {
     globalThis.fetch = prev;
   }
 });
+
+test("probe and empty /api/ai requests are not logged as warnings or fake chat turns", async () => {
+  const writes = [];
+  const env = {
+    AI: {
+      async run() { return { response: "Hey, drop a video and I will make a Short." }; }
+    },
+    SUPABASE_URL: "https://vrahzmiypyqytoeplfrc.supabase.co",
+    SUPABASE_SERVICE_ROLE_KEY: "service-role-test",
+    ASSETS: { fetch() { return new Response("missing", { status: 404 }); } }
+  };
+  const prev = globalThis.fetch;
+  globalThis.fetch = async (url, init) => {
+    const href = String(url);
+    writes.push({ href, method: (init && init.method) || "GET", body: init && init.body });
+    if (href.includes("/rest/v1/chat_sessions") && (!init || !init.method || init.method === "GET")) return jsonResponse([]);
+    if (href.includes("/rest/v1/")) return jsonResponse([], 201);
+    return jsonResponse({});
+  };
+  try {
+    const ctx = waitCtx();
+    const probeGet = await worker.fetch(new Request("https://clipfarmer-epx.pages.dev/api/ai", {
+      method: "GET",
+      headers: { "cf-connecting-ip": "203.0.113.10", "user-agent": "scanner" }
+    }), env, ctx);
+    assert.equal(probeGet.status, 405);
+
+    const probeForbidden = await worker.fetch(new Request("https://clipfarmer-epx.pages.dev/api/ai", {
+      method: "POST",
+      headers: { "content-type": "application/json", "cf-connecting-ip": "203.0.113.11" },
+      body: JSON.stringify({
+        task: "chat",
+        sessionId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        messages: []
+      })
+    }), env, ctx);
+    assert.equal(probeForbidden.status, 403);
+
+    const emptyChat = await worker.fetch(new Request("https://clipfarmer-epx.pages.dev/api/ai", {
+      method: "POST",
+      headers: {
+        origin: "https://clipfarmer-epx.pages.dev",
+        "content-type": "application/json",
+        "x-clipfarmer": "1",
+        "cf-connecting-ip": "203.0.113.12"
+      },
+      body: JSON.stringify({
+        task: "chat",
+        sessionId: "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+        visitorLabel: "Guest #abcd",
+        messages: []
+      })
+    }), env, ctx);
+    assert.equal(emptyChat.status, 400);
+    const emptyBody = await emptyChat.json();
+    assert.equal(emptyBody.error, "no message");
+
+    const missing = await worker.fetch(new Request("https://clipfarmer-epx.pages.dev/no-such-admin-probe"), env, ctx);
+    assert.equal(missing.status, 404);
+
+    await ctx.flush();
+    const chatWrites = writes.filter((item) => item.href.includes("/rest/v1/chat_messages") && item.body);
+    const errorWrites = writes.filter((item) => item.href.includes("/rest/v1/error_events") && item.body);
+    assert.equal(chatWrites.length, 0);
+    assert.equal(errorWrites.length, 0);
+    assert.equal(JSON.stringify(writes).includes("(empty chat)"), false);
+    assert.equal(JSON.stringify(writes).includes("no message"), false);
+
+    const realCtx = waitCtx();
+    const busy = await worker.fetch(new Request("https://clipfarmer-epx.pages.dev/api/ai", {
+      method: "POST",
+      headers: {
+        origin: "https://clipfarmer-epx.pages.dev",
+        "content-type": "application/json",
+        "x-clipfarmer": "1",
+        "cf-connecting-ip": "203.0.113.13"
+      },
+      body: JSON.stringify({
+        task: "chat",
+        sessionId: "bbbbbbbb-cccc-dddd-eeee-ffffffffffff",
+        visitorLabel: "Guest #bbbb",
+        messages: [{ role: "user", text: "hey there" }],
+        facts: { left: 10 }
+      })
+    }), { ...env, AI: null }, realCtx);
+    assert.equal(busy.status, 503);
+    await realCtx.flush();
+    const realErrors = writes.filter((item) => item.href.includes("/rest/v1/error_events") && item.body);
+    assert.equal(realErrors.length > 0, true);
+    assert.match(realErrors[realErrors.length - 1].body, /"severity":"error"/);
+  } finally {
+    globalThis.fetch = prev;
+  }
+});
