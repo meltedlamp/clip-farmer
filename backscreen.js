@@ -260,7 +260,7 @@
       y: pose.y,
       heading: pose.heading,
       look: pose.heading,
-      speed: (mobileMq.matches ? 56 : 88),
+      speed: (mobileMq.matches ? 79 : 122),
       state: "enter",
       target: null,
       silk: 0,
@@ -279,9 +279,9 @@
       bob: 0,
       shift: 0,
       settle: 0,
-      fidget: 0.42,
+      fidget: 0.30,
       pauseCool: 0,
-      stepCool: 0.08,
+      stepCool: 0.06,
       stalkT: 0,
       swingGroup: -1,
       nextGroup: 0,
@@ -472,7 +472,7 @@
 
     if (s.swingGroup >= 0) {
       var done = true;
-      var swingDur = s.state === "strike" ? 0.12 : 0.22;
+      var swingDur = s.state === "strike" ? 0.12 : 0.16;
       var peak = 0;
       for (i = 0; i < s.legs.length; i++) {
         leg = s.legs[i];
@@ -520,9 +520,9 @@
         s.nextGroup = 1 - s.swingGroup;
         s.swingGroup = -1;
         s.bob = 0;
-        s.stepCool = 0.05 + Math.random() * 0.04;
-        s.settle = 0.14 + Math.random() * 0.08;
-        s.fidget = 0.38 + Math.random() * 0.22;
+        s.stepCool = 0.032 + Math.random() * 0.024;
+        s.settle = 0.09 + Math.random() * 0.05;
+        s.fidget = 0.26 + Math.random() * 0.14;
       }
       return;
     }
@@ -717,7 +717,7 @@
 
     var desired = s.heading;
     var speed = s.speed;
-    var turnRate = 1.44;
+    var turnRate = 2.0;
 
     s.pauseCool = Math.max(0, (s.pauseCool || 0) - dt);
 
@@ -732,11 +732,11 @@
     } else if (s.state === "enter") {
       speed = s.speed * 0.92;
       desired = s.heading;
-      turnRate = 1.1;
+      turnRate = 1.52;
     } else if (s.state === "exit") {
       speed = s.speed * 0.88;
       desired = exitHeading(s);
-      turnRate = 1.2;
+      turnRate = 1.66;
       if (offscreen(s)) {
         var next = (s.exitEdge + 1 + Math.floor(Math.random() * 3)) % 4;
         spider = makeSpider(next);
@@ -757,7 +757,7 @@
         desired = Math.atan2(live.cy - s.y, live.cx - s.x);
         var dist = hypot(live.cx - s.x, live.cy - s.y);
         speed = dist > 120 ? s.speed * 1.05 : s.speed * 0.84;
-        turnRate = 1.9;
+        turnRate = 2.62;
         if (s.stalkT > 4.8) {
           var nearer = pickTarget();
           if (nearer) s.target = nearer;
@@ -771,7 +771,7 @@
       }
     } else if (s.state === "lock") {
       speed = 0;
-      turnRate = 2.1;
+      turnRate = 2.9;
       if (s.target) desired = Math.atan2(s.target.cy - s.y, s.target.cx - s.x);
       s.eatT += dt;
       if (s.eatT > 0.36) {
@@ -781,7 +781,7 @@
       }
     } else if (s.state === "strike") {
       speed = s.pounce ? s.speed * 1.65 : 0;
-      turnRate = 2.8;
+      turnRate = 3.86;
       if (s.target) desired = Math.atan2(s.target.cy - s.y, s.target.cx - s.x);
       s.eatT += dt;
       if (!s.pounce) s.silk = s.eatT < 0.12 ? s.eatT / 0.12 : s.eatT < 0.26 ? 1 : Math.max(0, 1 - (s.eatT - 0.26) / 0.1);
@@ -803,7 +803,7 @@
       if (s.roamPick <= 0 || hypot(s.roamX - s.x, s.roamY - s.y) < 46) pickRoamPoint(s);
       desired = Math.atan2(s.roamY - s.y, s.roamX - s.x);
       speed = s.speed;
-      turnRate = 1.16;
+      turnRate = 1.6;
       if (s.pauseCool <= 0 && s.wanderT > 3.4 && Math.sin(s.wanderT * 0.27) > 0.94) {
         s.state = "pause";
         s.pauseT = 0.2 + Math.random() * 0.16;
@@ -827,7 +827,7 @@
     if (s.state === "lock") shiftTarget += 0.55 * s.scale;
     s.shift = lerp(s.shift || 0, shiftTarget, Math.min(1, dt * 4.4));
     var lookTarget = s.target ? Math.atan2(s.target.cy - s.y, s.target.cx - s.x) : s.heading;
-    s.look += angDiff(s.look, lookTarget) * Math.min(1, dt * 1.6);
+    s.look += angDiff(s.look, lookTarget) * Math.min(1, dt * 2.2);
     if (s.settle > 0) {
       if (s.state === "enter" || s.state === "exit") speed *= 0.9;
       else if (s.state === "stalk" || s.state === "strike") speed *= 0.62;
@@ -1347,7 +1347,7 @@
     if (!running) return;
     raf = window.requestAnimationFrame(frame);
     if (!last) last = now;
-    var dt = Math.min(0.05, (now - last) / 1000);
+    var dt = Math.min(0.1, (now - last) / 1000);
     last = now;
     time += dt;
     stepCards(dt);
