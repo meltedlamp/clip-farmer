@@ -14,29 +14,25 @@
   var INK = "#0b0a10";
 
   var STREAMS = [
-    { kind: "fps", creator: "Rook Vale", title: "Ranked night — last circle", live: true, viewers: "18.2k", dur: "LIVE" },
-    { kind: "sandbox", creator: "Mira Blocks", title: "Building the cliff base", live: true, viewers: "9.4k", dur: "LIVE" },
-    { kind: "race", creator: "Nox Lane", title: "Neon highway heat", live: true, viewers: "12.7k", dur: "LIVE" },
-    { kind: "podcast", creator: "Two Mics", title: "Late lobby, no sponsors", live: false, viewers: "41k", dur: "1:04:33" },
-    { kind: "irl", creator: "June Park", title: "Night city walk", live: true, viewers: "6.1k", dur: "LIVE" },
-    { kind: "react", creator: "Ashen", title: "Watching the clutch vod", live: true, viewers: "8.8k", dur: "LIVE" },
-    { kind: "esport", creator: "Northline", title: "Match point overtime", live: true, viewers: "22.4k", dur: "LIVE" },
-    { kind: "chat", creator: "Pax Rio", title: "Queue talk until ranked", live: true, viewers: "3.6k", dur: "LIVE" },
-    { kind: "fps", creator: "Vesper", title: "Duo wipe on drop", live: false, viewers: "27k", dur: "36:50" },
-    { kind: "sandbox", creator: "Otto Craft", title: "Redstone vault tour", live: false, viewers: "15k", dur: "48:12" },
-    { kind: "race", creator: "Sable", title: "Street race, no HUD", live: false, viewers: "19k", dur: "22:08" },
-    { kind: "podcast", creator: "Harbor Desk", title: "Clip culture this week", live: true, viewers: "4.2k", dur: "LIVE" }
-  ];
-
-  var CHAT = [
-    ["mira", "clip that"],
-    ["nox", "WAIT"],
-    ["rook", "last circle"],
-    ["june", "the lights"],
-    ["pax", "queue again"],
-    ["ash", "no way"],
-    ["sable", "clean line"],
-    ["otto", "redstone??"]
+    { file: "media/streams/01-ishowspeed.webp", creator: "IShowSpeed", title: "Playing GTA 6 early access", live: false, viewers: "72M", dur: "23:44:29" },
+    { file: "media/streams/02-ishowspeed.webp", creator: "IShowSpeed", title: "Playing GTA 6 right now", live: false, viewers: "39M", dur: "21:56:49" },
+    { file: "media/streams/03-ishowspeed.webp", creator: "IShowSpeed", title: "Reacting to Ronaldo and Zelda", live: false, viewers: "4.6M", dur: "7:35:34" },
+    { file: "media/streams/04-kaicenat.webp", creator: "Kai Cenat", title: "30 Days: The Kai Cenat Documentary", live: false, viewers: "2.7M", dur: "54:38" },
+    { file: "media/streams/05-kaicenat.webp", creator: "Kai Cenat", title: "Streamer University Los Angeles", live: false, viewers: "2.1M", dur: "43:45" },
+    { file: "media/streams/06-xqc.webp", creator: "xQc", title: "CS2, but it's VALORANT...", live: false, viewers: "3.4K", dur: "15:05" },
+    { file: "media/streams/19-xqc.webp", creator: "xQc", title: "Pop flash on Mirage CS2", live: false, viewers: "6.3K", dur: "3:47" },
+    { file: "media/streams/07-nickeh30.webp", creator: "NickEh30", title: "Official Fortnite stream 24/7", live: true, viewers: "85", dur: "LIVE" },
+    { file: "media/streams/08-nickeh30.webp", creator: "NickEh30", title: "NickEh30 plays Marvel's Wolverine", live: false, viewers: "264K", dur: "11:57:05" },
+    { file: "media/streams/09-ludwig.webp", creator: "Ludwig", title: "FAST 53 charity stream", live: false, viewers: "1.1M", dur: "23:48:47" },
+    { file: "media/streams/10-ludwig.webp", creator: "Ludwig", title: "FAST 53 charity stream, day 2", live: false, viewers: "995K", dur: "23:19:14" },
+    { file: "media/streams/11-sypherpk.webp", creator: "SypherPK", title: "GTA 6 gameplay with Mandy", live: false, viewers: "25K", dur: "1:19:33" },
+    { file: "media/streams/12-sypherpk.webp", creator: "SypherPK", title: "Reacting to every Fortnite trailer", live: false, viewers: "14M", dur: "59:27" },
+    { file: "media/streams/13-jynxzi.webp", creator: "Jynxzi", title: "12 hours of the new Siege season", live: false, viewers: "1.1M", dur: "11:55:00" },
+    { file: "media/streams/14-jynxzi.webp", creator: "Jynxzi", title: "Wild Wednesday stream", live: false, viewers: "963K", dur: "8:00:13" },
+    { file: "media/streams/15-caseoh.webp", creator: "CaseOh", title: "My neighbor has a dark secret", live: false, viewers: "2.5M", dur: "2:55:00" },
+    { file: "media/streams/16-caseoh.webp", creator: "CaseOh", title: "Cooking with CaseOh", live: false, viewers: "2M", dur: "2:20:46" },
+    { file: "media/streams/17-karl.webp", creator: "Karl", title: "$100 every day you survive", live: false, viewers: "10M", dur: "1:03:29" },
+    { file: "media/streams/18-karl.webp", creator: "Karl", title: "1000 hunters vs Minecraft players", live: false, viewers: "20M", dur: "53:46" }
   ];
 
   var cssW = 1;
@@ -48,19 +44,20 @@
   var time = 0;
   var visible = true;
   var observer = null;
+  var imagesReady = 0;
 
   var cols = [];
   var cards = [];
   var cardW = 188;
   var cardH = 112;
   var gap = 10;
-  var thumbs = [];
+  var images = [];
 
   var spider = null;
   var clips = [];
   var particles = [];
   var shards = [];
-  var huntWait = 0.45;
+  var huntWait = 2.4;
 
   function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
   function lerp(a, b, t) { return a + (b - a) * t; }
@@ -71,6 +68,7 @@
     while (d < -Math.PI) d += Math.PI * 2;
     return d;
   }
+  function smooth(t) { return t * t * (3 - 2 * t); }
 
   function roundRect(g, x, y, w, h, r) {
     var rr = Math.min(r, w / 2, h / 2);
@@ -86,594 +84,78 @@
     }
   }
 
-  function person(g, x, y, s, skin, shirt) {
-    g.fillStyle = shirt;
-    g.beginPath();
-    g.ellipse(x, y + s * 0.84, s * 0.52, s * 0.5, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = "rgba(255,255,255,0.08)";
-    g.beginPath();
-    g.ellipse(x - s * 0.12, y + s * 0.7, s * 0.16, s * 0.22, -0.4, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = skin;
-    g.fillRect(x - s * 0.08, y + s * 0.2, s * 0.16, s * 0.24);
-    g.beginPath();
-    g.ellipse(x, y, s * 0.28, s * 0.34, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = "rgba(28,18,22,0.86)";
-    g.beginPath();
-    g.ellipse(x, y - s * 0.16, s * 0.3, s * 0.2, 0, Math.PI, Math.PI * 2);
-    g.fill();
-    g.fillStyle = "rgba(20,12,18,0.72)";
-    g.beginPath();
-    g.ellipse(x - s * 0.09, y + s * 0.02, s * 0.034, s * 0.046, 0, 0, Math.PI * 2);
-    g.ellipse(x + s * 0.09, y + s * 0.02, s * 0.034, s * 0.046, 0, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = "rgba(255,255,255,0.18)";
-    g.beginPath();
-    g.ellipse(x - s * 0.08, y - s * 0.08, s * 0.08, s * 0.05, -0.4, 0, Math.PI * 2);
-    g.fill();
+  function loadImages() {
+    images = STREAMS.map(function (spec, i) {
+      var img = new Image();
+      img.decoding = "async";
+      img.onload = function () {
+        imagesReady += 1;
+        if (imagesReady >= STREAMS.length) paint();
+      };
+      img.onerror = function () {
+        imagesReady += 1;
+        if (imagesReady >= STREAMS.length) paint();
+      };
+      img.src = spec.file;
+      return img;
+    });
   }
 
-  function headset(g, x, y, s) {
-    g.strokeStyle = "#1a1422";
-    g.lineWidth = Math.max(1.2, s * 0.08);
-    g.beginPath();
-    g.arc(x, y - s * 0.02, s * 0.34, Math.PI * 1.05, Math.PI * 1.95);
-    g.stroke();
-    g.fillStyle = "#2a2236";
-    g.fillRect(x - s * 0.38, y - s * 0.08, s * 0.12, s * 0.2);
-    g.fillRect(x + s * 0.26, y - s * 0.08, s * 0.12, s * 0.2);
-  }
-
-  function facecam(g, x, y, w, h, skin, shirt) {
-    g.fillStyle = "rgba(8,7,12,0.62)";
-    roundRect(g, x, y, w, h, 3);
-    g.fill();
-    g.save();
-    roundRect(g, x, y, w, h, 3);
-    g.clip();
-    var grd = g.createLinearGradient(x, y, x, y + h);
-    grd.addColorStop(0, "#3a2c4c");
-    grd.addColorStop(1, "#16101e");
-    g.fillStyle = grd;
-    g.fillRect(x, y, w, h);
-    g.fillStyle = "rgba(255,196,120,0.16)";
-    g.beginPath();
-    g.ellipse(x + w * 0.5, y + 3, w * 0.42, 6, 0, 0, Math.PI * 2);
-    g.fill();
-    person(g, x + w * 0.5, y + h * 0.4, h * 0.72, skin, shirt);
-    headset(g, x + w * 0.5, y + h * 0.4, h * 0.72);
-    g.restore();
-    g.strokeStyle = "rgba(255,255,255,0.34)";
-    g.lineWidth = 1;
-    roundRect(g, x + 0.5, y + 0.5, w - 1, h - 1, 3);
-    g.stroke();
-  }
-
-  function windows(g, x, y, w, h, colsN, rowsN, lit) {
-    var i, j;
-    for (j = 0; j < rowsN; j++) {
-      for (i = 0; i < colsN; i++) {
-        g.fillStyle = ((i * 3 + j * 5) % 4 === 0) ? lit : "rgba(8,10,18,0.55)";
-        g.fillRect(x + 2 + i * ((w - 4) / colsN), y + 2 + j * ((h - 4) / rowsN), Math.max(1.4, (w - 6) / colsN - 1.2), Math.max(1.4, (h - 6) / rowsN - 1.4));
-      }
-    }
-  }
-
-  function paintScene(g, spec, x, y, w, h) {
-    var sky, i, j, grd, bh;
-    if (spec.kind === "fps") {
-      sky = g.createLinearGradient(x, y, x, y + h);
-      sky.addColorStop(0, "#1a1448");
-      sky.addColorStop(0.28, "#6a2a58");
-      sky.addColorStop(0.52, "#d4683a");
-      sky.addColorStop(0.7, "#4a2430");
-      sky.addColorStop(1, "#120e16");
-      g.fillStyle = sky;
-      g.fillRect(x, y, w, h);
-      grd = g.createRadialGradient(x + w * 0.78, y + h * 0.2, 2, x + w * 0.78, y + h * 0.2, 22);
-      grd.addColorStop(0, "rgba(255,226,160,0.95)");
-      grd.addColorStop(0.35, "rgba(255,150,80,0.45)");
-      grd.addColorStop(1, "rgba(255,120,60,0)");
-      g.fillStyle = grd;
-      g.fillRect(x, y, w, h);
-      g.fillStyle = "#241828";
-      g.beginPath();
-      g.moveTo(x, y + h * 0.62);
-      g.lineTo(x + w * 0.16, y + h * 0.38);
-      g.lineTo(x + w * 0.3, y + h * 0.54);
-      g.lineTo(x + w * 0.48, y + h * 0.28);
-      g.lineTo(x + w * 0.66, y + h * 0.5);
-      g.lineTo(x + w * 0.84, y + h * 0.32);
-      g.lineTo(x + w, y + h * 0.46);
-      g.lineTo(x + w, y + h);
-      g.lineTo(x, y + h);
-      g.fill();
+  function coverDraw(g, img, x, y, w, h, pan) {
+    if (!img || !img.naturalWidth) {
       g.fillStyle = "#16121c";
-      g.fillRect(x, y + h * 0.7, w, h * 0.3);
-      g.fillStyle = "#2c2434";
-      g.fillRect(x + w * 0.1, y + h * 0.46, 18, 26);
-      g.fillRect(x + w * 0.62, y + h * 0.42, 22, 30);
-      windows(g, x + w * 0.1, y + h * 0.46, 18, 22, 3, 4, "rgba(255,196,110,0.82)");
-      windows(g, x + w * 0.62, y + h * 0.42, 22, 26, 3, 4, "rgba(120,210,255,0.7)");
-      person(g, x + w * 0.36, y + h * 0.6, 15, "#d7a07c", "#2c3a28");
-      person(g, x + w * 0.5, y + h * 0.64, 13, "#c98b6a", "#3a2a22");
-      g.fillStyle = "rgba(255,230,160,0.95)";
-      g.beginPath();
-      g.moveTo(x + w * 0.4, y + h * 0.56);
-      g.lineTo(x + w * 0.48, y + h * 0.52);
-      g.lineTo(x + w * 0.42, y + h * 0.62);
-      g.fill();
-      g.strokeStyle = "rgba(255,255,255,0.86)";
-      g.lineWidth = 1.1;
-      g.beginPath();
-      g.arc(x + w * 0.5, y + h * 0.48, 7.5, 0, Math.PI * 2);
-      g.moveTo(x + w * 0.5 - 14, y + h * 0.48);
-      g.lineTo(x + w * 0.5 - 4, y + h * 0.48);
-      g.moveTo(x + w * 0.5 + 4, y + h * 0.48);
-      g.lineTo(x + w * 0.5 + 14, y + h * 0.48);
-      g.moveTo(x + w * 0.5, y + h * 0.48 - 14);
-      g.lineTo(x + w * 0.5, y + h * 0.48 - 4);
-      g.moveTo(x + w * 0.5, y + h * 0.48 + 4);
-      g.lineTo(x + w * 0.5, y + h * 0.48 + 14);
-      g.stroke();
-      g.fillStyle = "rgba(8,7,12,0.62)";
-      g.beginPath();
-      g.arc(x + 16, y + 18, 12, 0, Math.PI * 2);
-      g.fill();
-      g.strokeStyle = "rgba(125,255,176,0.9)";
-      g.lineWidth = 1.2;
-      g.stroke();
-      g.fillStyle = "#7dffb0";
-      g.fillRect(x + 14, y + 16, 3.5, 3.5);
-      g.strokeStyle = "rgba(255,255,255,0.35)";
-      g.beginPath();
-      g.moveTo(x + 16, y + 8);
-      g.lineTo(x + 16, y + 28);
-      g.moveTo(x + 6, y + 18);
-      g.lineTo(x + 26, y + 18);
-      g.stroke();
-      g.fillStyle = "rgba(8,7,12,0.7)";
-      roundRect(g, x + 4, y + h - 18, 48, 14, 3);
-      g.fill();
-      g.fillStyle = "#7dffb0";
-      g.fillRect(x + 6, y + h - 16, 30, 4);
-      g.fillStyle = "#7ec8ff";
-      g.fillRect(x + 6, y + h - 10.5, 20, 4);
-      g.fillStyle = "#1a1418";
-      g.beginPath();
-      g.moveTo(x + w * 0.16, y + h * 0.92);
-      g.lineTo(x + w * 0.48, y + h * 0.68);
-      g.lineTo(x + w * 0.54, y + h * 0.74);
-      g.lineTo(x + w * 0.22, y + h * 0.98);
-      g.closePath();
-      g.fill();
-      g.fillStyle = "#3a3038";
-      g.fillRect(x + w * 0.42, y + h * 0.66, 12, 5);
-      g.fillStyle = "#c9b08a";
-      g.fillRect(x + w * 0.46, y + h * 0.64, 8, 3);
-      g.fillStyle = "#fff";
-      g.font = "700 8px Inter, sans-serif";
-      g.fillText("42", x + w - 40, y + h - 8);
-      g.fillStyle = "rgba(255,255,255,0.72)";
-      g.fillRect(x + w * 0.58, y + 7, 30, 2.2);
-      g.fillRect(x + w * 0.58, y + 11.5, 20, 2.2);
-      g.fillStyle = "rgba(8,7,12,0.62)";
-      roundRect(g, x + w * 0.36, y + 5, 40, 10, 2);
-      g.fill();
-      g.fillStyle = "#f0d27a";
-      g.font = "700 6.5px Inter, sans-serif";
-      g.fillText("ZONE 0:18", x + w * 0.38, y + 12.4);
-      facecam(g, x + w - 34, y + h - 38, 30, 24, "#e2b08a", "#3a2a55");
-    } else if (spec.kind === "sandbox") {
-      sky = g.createLinearGradient(x, y, x, y + h);
-      sky.addColorStop(0, "#3d96f0");
-      sky.addColorStop(0.5, "#8ecfff");
-      sky.addColorStop(1, "#d8f2ff");
-      g.fillStyle = sky;
       g.fillRect(x, y, w, h);
-      grd = g.createRadialGradient(x + w - 16, y + 12, 1, x + w - 16, y + 12, 16);
-      grd.addColorStop(0, "#fff4b0");
-      grd.addColorStop(0.4, "#ffe08a");
-      grd.addColorStop(1, "rgba(255,224,138,0)");
-      g.fillStyle = grd;
-      g.fillRect(x, y, w, h);
-      g.fillStyle = "rgba(255,255,255,0.86)";
-      g.fillRect(x + 10, y + 12, 20, 6);
-      g.fillRect(x + 16, y + 8, 14, 6);
-      g.fillRect(x + 48, y + 16, 16, 5);
-      g.fillStyle = "#2f6a32";
-      g.beginPath();
-      g.moveTo(x, y + h * 0.5);
-      g.lineTo(x + w * 0.28, y + h * 0.36);
-      g.lineTo(x + w * 0.58, y + h * 0.48);
-      g.lineTo(x + w, y + h * 0.34);
-      g.lineTo(x + w, y + h);
-      g.lineTo(x, y + h);
-      g.fill();
-      for (i = 0; i < 10; i++) {
-        g.fillStyle = i % 2 ? "#4c9a42" : "#3a7e34";
-        g.fillRect(x + i * (w / 10), y + h * 0.56, w / 10 + 0.6, h * 0.16);
-        g.fillStyle = i % 3 ? "#6b4a2a" : "#5a3c22";
-        g.fillRect(x + i * (w / 10), y + h * 0.72, w / 10 + 0.6, h * 0.28);
-        g.fillStyle = "rgba(40,24,12,0.35)";
-        g.fillRect(x + i * (w / 10), y + h * 0.72, w / 10 + 0.6, 2);
-      }
-      g.fillStyle = "#2a6a92";
-      g.fillRect(x, y + h * 0.68, w * 0.24, h * 0.14);
-      g.fillStyle = "rgba(180,230,255,0.28)";
-      g.fillRect(x, y + h * 0.68, w * 0.24, 3);
-      g.fillStyle = "#6b4224";
-      g.fillRect(x + w * 0.4, y + h * 0.4, 5, 18);
-      g.fillStyle = "#2f7a34";
-      g.fillRect(x + w * 0.34, y + h * 0.26, 18, 16);
-      g.fillStyle = "#3d8a3a";
-      g.fillRect(x + w * 0.36, y + h * 0.22, 14, 8);
-      g.fillStyle = "#8a5a32";
-      g.fillRect(x + w * 0.58, y + h * 0.38, 20, 22);
-      g.fillStyle = "#c9a06a";
-      g.fillRect(x + w * 0.58, y + h * 0.32, 20, 7);
-      g.fillStyle = "#3a2a22";
-      g.fillRect(x + w * 0.65, y + h * 0.46, 5, 14);
-      g.fillStyle = "rgba(255,220,140,0.7)";
-      g.fillRect(x + w * 0.6, y + h * 0.42, 4, 4);
-      g.fillStyle = "#2a6a28";
-      g.fillRect(x + w * 0.8, y + h * 0.44, 4, 16);
-      g.fillStyle = "#3d8a34";
-      g.fillRect(x + w * 0.76, y + h * 0.34, 13, 12);
-      person(g, x + w * 0.28, y + h * 0.54, 16, "#e2b08a", "#3a6ad8");
-      g.fillStyle = "rgba(8,7,12,0.58)";
-      roundRect(g, x + 8, y + h - 14, w - 44, 10, 2);
-      g.fill();
-      for (i = 0; i < 7; i++) {
-        g.fillStyle = i === 2 ? "#f0d27a" : "rgba(255,255,255,0.42)";
-        g.fillRect(x + 10 + i * 12, y + h - 12.5, 10, 7);
-      }
-      for (i = 0; i < 5; i++) {
-        g.fillStyle = "#ff5a6a";
-        g.beginPath();
-        g.moveTo(x + 8 + i * 7, y + 8);
-        g.lineTo(x + 11 + i * 7, y + 5);
-        g.lineTo(x + 14 + i * 7, y + 8);
-        g.lineTo(x + 11 + i * 7, y + 12);
-        g.fill();
-      }
-      facecam(g, x + w - 30, y + 5, 26, 20, "#d7a07c", "#2d5a3a");
-    } else if (spec.kind === "race") {
-      sky = g.createLinearGradient(x, y, x, y + h);
-      sky.addColorStop(0, "#080414");
-      sky.addColorStop(0.45, "#1a0a30");
-      sky.addColorStop(1, "#2a1040");
-      g.fillStyle = sky;
-      g.fillRect(x, y, w, h);
-      for (i = 0; i < 8; i++) {
-        bh = 20 + (i * 11) % 28;
-        g.fillStyle = i % 2 ? "#161028" : "#24183c";
-        g.fillRect(x + 1 + i * (w / 8), y + h * 0.48 - bh, w / 9, bh);
-        windows(g, x + 1 + i * (w / 8), y + h * 0.48 - bh, w / 9, bh - 2, 2, 5, i % 2 ? "rgba(255,79,163,0.78)" : "rgba(80,220,255,0.68)");
-      }
-      g.fillStyle = "#ff4fa3";
-      g.fillRect(x + 8, y + h * 0.26, 18, 4);
-      g.fillStyle = "#50dcff";
-      g.fillRect(x + w * 0.64, y + h * 0.22, 20, 4);
-      grd = g.createLinearGradient(x, y + h * 0.48, x, y + h);
-      grd.addColorStop(0, "#1a1420");
-      grd.addColorStop(1, "#0a0810");
-      g.fillStyle = grd;
-      g.beginPath();
-      g.moveTo(x + w * 0.18, y + h);
-      g.lineTo(x + w * 0.4, y + h * 0.5);
-      g.lineTo(x + w * 0.6, y + h * 0.5);
-      g.lineTo(x + w * 0.86, y + h);
-      g.fill();
-      g.fillStyle = "rgba(255,79,163,0.16)";
-      g.fillRect(x + w * 0.28, y + h * 0.72, w * 0.44, 10);
-      g.strokeStyle = "rgba(255,220,120,0.86)";
-      g.lineWidth = 1.4;
-      g.setLineDash([6, 7]);
-      g.beginPath();
-      g.moveTo(x + w * 0.5, y + h * 0.54);
-      g.lineTo(x + w * 0.53, y + h);
-      g.stroke();
-      g.setLineDash([]);
-      g.fillStyle = "#ff4fa3";
-      g.beginPath();
-      g.moveTo(x + w * 0.4, y + h * 0.78);
-      g.lineTo(x + w * 0.6, y + h * 0.78);
-      g.lineTo(x + w * 0.64, y + h * 0.88);
-      g.lineTo(x + w * 0.36, y + h * 0.88);
-      g.closePath();
-      g.fill();
-      g.fillStyle = "#1a1020";
-      g.fillRect(x + w * 0.45, y + h * 0.73, 14, 6);
-      g.fillStyle = "#ffe08a";
-      g.fillRect(x + w * 0.38, y + h * 0.83, 5, 2.4);
-      g.fillRect(x + w * 0.57, y + h * 0.83, 5, 2.4);
-      g.fillStyle = "rgba(80,220,255,0.45)";
-      g.fillRect(x + w * 0.43, y + h * 0.8, 10, 2);
-      g.fillStyle = "rgba(255,255,255,0.14)";
-      g.fillRect(x, y + h * 0.5, w, 2);
-      g.fillStyle = "#fff";
-      g.font = "700 9px Inter, sans-serif";
-      g.fillText("184", x + 6, y + 16);
-      g.fillStyle = "rgba(255,255,255,0.6)";
-      g.font = "600 6px Inter, sans-serif";
-      g.fillText("KM/H", x + 24, y + 16);
-      g.fillStyle = "rgba(8,7,12,0.62)";
-      roundRect(g, x + 6, y + h - 16, 40, 6, 2);
-      g.fill();
-      g.fillStyle = PINK;
-      g.fillRect(x + 6, y + h - 16, 26, 6);
-      facecam(g, x + w - 32, y + h - 34, 28, 22, "#c98b6a", "#402040");
-    } else if (spec.kind === "podcast") {
-      sky = g.createLinearGradient(x, y, x + w, y + h);
-      sky.addColorStop(0, "#3a2044");
-      sky.addColorStop(1, "#120c18");
-      g.fillStyle = sky;
-      g.fillRect(x, y, w, h);
-      for (j = 0; j < 4; j++) {
-        for (i = 0; i < 9; i++) {
-          g.fillStyle = (i + j) % 2 ? "#2c1e36" : "#221828";
-          g.fillRect(x + 3 + i * ((w - 6) / 9), y + 3 + j * 7, (w - 10) / 9, 5.5);
-        }
-      }
-      grd = g.createRadialGradient(x + w * 0.28, y + 8, 2, x + w * 0.28, y + 10, 28);
-      grd.addColorStop(0, "rgba(255,210,140,0.55)");
-      grd.addColorStop(1, "rgba(255,196,120,0)");
-      g.fillStyle = grd;
-      g.fillRect(x, y, w * 0.55, h * 0.5);
-      grd = g.createRadialGradient(x + w * 0.72, y + 8, 2, x + w * 0.72, y + 10, 28);
-      grd.addColorStop(0, "rgba(255,210,140,0.5)");
-      grd.addColorStop(1, "rgba(255,196,120,0)");
-      g.fillStyle = grd;
-      g.fillRect(x + w * 0.45, y, w * 0.55, h * 0.5);
-      g.fillStyle = "#2a2030";
-      g.fillRect(x + 6, y + h * 0.7, w - 12, h * 0.26);
-      g.fillStyle = "rgba(255,255,255,0.06)";
-      g.fillRect(x + 6, y + h * 0.7, w - 12, 2);
-      person(g, x + w * 0.32, y + h * 0.46, h * 0.74, "#e0b090", "#5a3a78");
-      person(g, x + w * 0.68, y + h * 0.48, h * 0.74, "#c98b6a", "#2f4d6a");
-      headset(g, x + w * 0.32, y + h * 0.46, h * 0.74);
-      headset(g, x + w * 0.68, y + h * 0.48, h * 0.74);
-      g.strokeStyle = "#d8d0e4";
-      g.lineWidth = 1.5;
-      g.beginPath();
-      g.moveTo(x + w * 0.3, y + h * 0.7);
-      g.lineTo(x + w * 0.34, y + h * 0.56);
-      g.moveTo(x + w * 0.7, y + h * 0.72);
-      g.lineTo(x + w * 0.66, y + h * 0.58);
-      g.stroke();
-      g.fillStyle = "#efe8f6";
-      g.beginPath();
-      g.arc(x + w * 0.345, y + h * 0.54, 3.8, 0, Math.PI * 2);
-      g.arc(x + w * 0.655, y + h * 0.56, 3.8, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = "rgba(255,80,80,0.9)";
-      g.beginPath();
-      g.arc(x + 11, y + h - 11, 2.6, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = "#f4eefe";
-      g.font = "700 6.5px Inter, sans-serif";
-      g.fillText("REC", x + 16, y + h - 9);
-      for (i = 0; i < 12; i++) {
-        g.fillStyle = i % 2 ? "rgba(177,76,255,0.78)" : "rgba(255,79,163,0.72)";
-        g.fillRect(x + w * 0.38 + i * 3.4, y + h * 0.76, 2.2, 5 + (i * 3) % 9);
-      }
-    } else if (spec.kind === "irl") {
-      sky = g.createLinearGradient(x, y, x, y + h);
-      sky.addColorStop(0, "#081028");
-      sky.addColorStop(0.55, "#14102c");
-      sky.addColorStop(1, "#1c1234");
-      g.fillStyle = sky;
-      g.fillRect(x, y, w, h);
-      g.fillStyle = "rgba(230,230,255,0.78)";
-      g.beginPath();
-      g.arc(x + w * 0.82, y + 12, 5.5, 0, Math.PI * 2);
-      g.fill();
-      for (i = 0; i < 8; i++) {
-        bh = 24 + (i * 13) % 30;
-        g.fillStyle = i % 2 ? "#141a2e" : "#1c243c";
-        g.fillRect(x + i * (w / 8), y + h - bh - 14, w / 9, bh);
-        windows(g, x + i * (w / 8), y + h - bh - 14, w / 9, bh - 2, 2, 5, "rgba(255, 210, 120, 0.78)");
-      }
-      g.fillStyle = "#ff4fa3";
-      g.fillRect(x + w * 0.16, y + h * 0.4, 16, 6);
-      g.fillStyle = "#50dcff";
-      g.fillRect(x + w * 0.7, y + h * 0.36, 18, 6);
-      g.fillStyle = "#2a2430";
-      g.fillRect(x, y + h - 16, w, 16);
-      g.fillStyle = "rgba(255,255,255,0.1)";
-      g.fillRect(x, y + h - 16, w, 2);
-      g.fillStyle = "#d8d0c0";
-      g.fillRect(x + w * 0.22, y + h * 0.46, 2.2, h * 0.36);
-      grd = g.createRadialGradient(x + w * 0.23, y + h * 0.46, 1, x + w * 0.23, y + h * 0.46, 12);
-      grd.addColorStop(0, "rgba(255,230,160,0.85)");
-      grd.addColorStop(1, "rgba(255,220,140,0)");
-      g.fillStyle = grd;
-      g.fillRect(x + w * 0.1, y + h * 0.32, 28, 28);
-      person(g, x + w * 0.48, y + h * 0.56, h * 0.66, "#e2b08a", "#d8d0e8");
-      g.fillStyle = "rgba(180,220,255,0.62)";
-      g.fillRect(x + w * 0.56, y + h * 0.48, 8, 12);
-      g.fillStyle = "rgba(255,255,255,0.78)";
-      g.font = "700 6px Inter, sans-serif";
-      g.fillText("OPEN", x + w * 0.16, y + h * 0.38);
-      g.fillStyle = "rgba(8,7,12,0.5)";
-      g.fillRect(x, y + h - 20, w, 6);
-      for (i = 0; i < 10; i++) {
-        g.strokeStyle = "rgba(180,200,255,0.32)";
-        g.beginPath();
-        g.moveTo(x + 6 + i * 15, y + 6);
-        g.lineTo(x + 2 + i * 15, y + 22);
-        g.stroke();
-      }
-    } else if (spec.kind === "react") {
-      sky = g.createLinearGradient(x, y, x, y + h);
-      sky.addColorStop(0, "#2a1c38");
-      sky.addColorStop(1, "#100c16");
-      g.fillStyle = sky;
-      g.fillRect(x, y, w, h);
-      facecam(g, x + 4, y + 4, w * 0.56, h - 8, "#e0b090", "#4a3060");
-      g.fillStyle = "#1a1424";
-      roundRect(g, x + w * 0.6, y + 4, w * 0.36, h * 0.42, 3);
-      g.fill();
-      sky = g.createLinearGradient(x + w * 0.62, y + 8, x + w * 0.62, y + h * 0.36);
-      sky.addColorStop(0, "#d4683a");
-      sky.addColorStop(1, "#3a2030");
-      g.fillStyle = sky;
-      g.fillRect(x + w * 0.62, y + 8, w * 0.32, h * 0.28);
-      g.fillStyle = "#1c1624";
-      g.fillRect(x + w * 0.62, y + h * 0.28, w * 0.32, 8);
-      g.fillStyle = "rgba(8,7,12,0.82)";
-      g.fillRect(x + w * 0.6, y + h * 0.5, w * 0.36, h * 0.42);
-      g.fillStyle = "rgba(255,79,163,0.85)";
-      g.fillRect(x + w * 0.62, y + h * 0.32, 12, 3);
-    } else if (spec.kind === "esport") {
-      sky = g.createLinearGradient(x, y, x, y + h);
-      sky.addColorStop(0, "#1c1248");
-      sky.addColorStop(0.5, "#142048");
-      sky.addColorStop(1, "#0c1830");
-      g.fillStyle = sky;
-      g.fillRect(x, y, w, h);
-      for (i = 0; i < 14; i++) {
-        g.fillStyle = i % 3 === 0 ? "rgba(255,220,140,0.62)" : "rgba(177,76,255,0.32)";
-        g.fillRect(x + 5 + i * ((w - 10) / 14), y + 8, 3.2, 3.2);
-      }
-      grd = g.createRadialGradient(x + w * 0.5, y + h * 0.66, 4, x + w * 0.5, y + h * 0.66, w * 0.42);
-      grd.addColorStop(0, "rgba(177,76,255,0.34)");
-      grd.addColorStop(1, "rgba(177,76,255,0)");
-      g.fillStyle = grd;
-      g.fillRect(x, y + h * 0.4, w, h * 0.5);
-      g.strokeStyle = "rgba(255,255,255,0.22)";
-      g.beginPath();
-      g.ellipse(x + w * 0.5, y + h * 0.66, w * 0.3, h * 0.13, 0, 0, Math.PI * 2);
-      g.stroke();
-      person(g, x + w * 0.36, y + h * 0.5, 17, "#d7a07c", "#3a5080");
-      person(g, x + w * 0.62, y + h * 0.52, 17, "#c98b6a", "#803050");
-      g.fillStyle = "rgba(8,7,12,0.76)";
-      roundRect(g, x + 6, y + 6, 56, 15, 3);
-      g.fill();
-      g.fillStyle = "#fff";
-      g.font = "700 8px Inter, sans-serif";
-      g.fillText("12  -  11", x + 12, y + 16.5);
-      g.fillStyle = "#f0d27a";
-      g.font = "700 7px Inter, sans-serif";
-      g.fillText("OT 0:18", x + w * 0.42, y + 16.5);
-      g.fillStyle = "rgba(255,255,255,0.18)";
-      g.fillRect(x + w * 0.22, y + h * 0.62, w * 0.56, 2);
-      g.fillStyle = "rgba(255,255,255,0.74)";
-      g.fillRect(x + 8, y + h - 16, 36, 2.2);
-      g.fillRect(x + 8, y + h - 12, 24, 2.2);
-      facecam(g, x + w - 32, y + h - 34, 28, 22, "#d7a07c", "#203050");
-    } else {
-      sky = g.createLinearGradient(x, y, x, y + h);
-      sky.addColorStop(0, "#2e2040");
-      sky.addColorStop(1, "#120e18");
-      g.fillStyle = sky;
-      g.fillRect(x, y, w, h);
-      grd = g.createRadialGradient(x + w * 0.34, y + 8, 2, x + w * 0.34, y + 10, 28);
-      grd.addColorStop(0, "rgba(255,210,140,0.4)");
-      grd.addColorStop(1, "rgba(255,196,120,0)");
-      g.fillStyle = grd;
-      g.fillRect(x, y, w * 0.6, h * 0.5);
-      person(g, x + w * 0.34, y + h * 0.48, h * 0.8, "#e2b08a", "#3a2a55");
-      headset(g, x + w * 0.34, y + h * 0.48, h * 0.8);
-      g.fillStyle = "rgba(8,7,12,0.7)";
-      g.fillRect(x + w * 0.62, y + 4, w * 0.34, h - 8);
+      return;
     }
+    var ir = img.naturalWidth / img.naturalHeight;
+    var r = w / h;
+    var sw, sh, sx, sy;
+    if (ir > r) {
+      sh = img.naturalHeight;
+      sw = sh * r;
+      sx = (img.naturalWidth - sw) * (0.5 + pan * 0.08);
+      sy = 0;
+    } else {
+      sw = img.naturalWidth;
+      sh = sw / r;
+      sx = 0;
+      sy = (img.naturalHeight - sh) * (0.42 + pan * 0.06);
+    }
+    g.drawImage(img, sx, sy, sw, sh, x, y, w, h);
   }
 
-  function makeThumb(spec, w, h) {
-    var c = document.createElement("canvas");
-    c.width = Math.round(w * 2);
-    c.height = Math.round(h * 2);
-    var g = c.getContext("2d");
-    g.scale(2, 2);
-    var shell = g.createLinearGradient(0, 0, 0, h);
-    shell.addColorStop(0, "#1a1624");
-    shell.addColorStop(1, "#0e0c14");
-    g.fillStyle = shell;
-    roundRect(g, 0, 0, w, h, 8);
-    g.fill();
-
-    var pad = 5;
-    var tw = w - pad * 2;
-    var th = h - 32;
-    g.save();
-    roundRect(g, pad, pad, tw, th, 5);
-    g.clip();
-    paintScene(g, spec, pad, pad, tw, th);
-    var shade = g.createLinearGradient(pad, pad, pad, pad + th);
-    shade.addColorStop(0, "rgba(0,0,0,0.01)");
-    shade.addColorStop(0.72, "rgba(0,0,0,0.04)");
-    shade.addColorStop(1, "rgba(0,0,0,0.22)");
-    g.fillStyle = shade;
-    g.fillRect(pad, pad, tw, th);
-    var vig = g.createRadialGradient(pad + tw * 0.5, pad + th * 0.42, th * 0.22, pad + tw * 0.5, pad + th * 0.5, tw * 0.78);
-    vig.addColorStop(0, "rgba(0,0,0,0)");
-    vig.addColorStop(1, "rgba(0,0,0,0.22)");
-    g.fillStyle = vig;
-    g.fillRect(pad, pad, tw, th);
-    g.restore();
-
-    if (spec.live) {
-      g.fillStyle = "#ff3d7a";
-      roundRect(g, pad + 4, pad + 4, 28, 12, 3);
-      g.fill();
-      g.fillStyle = "#fff";
-      g.font = "700 7px Inter, sans-serif";
-      g.fillText("LIVE", pad + 8, pad + 12.6);
-    } else {
-      g.fillStyle = "rgba(8,7,12,0.76)";
-      roundRect(g, pad + 4, pad + 4, 36, 12, 3);
-      g.fill();
-      g.fillStyle = "#efeaf6";
-      g.font = "600 7px Inter, sans-serif";
-      g.fillText(spec.dur, pad + 8, pad + 12.6);
+  function cropPortrait(g, img, x, y, w, h) {
+    if (!img || !img.naturalWidth) {
+      g.fillStyle = "#16121c";
+      g.fillRect(x, y, w, h);
+      return;
     }
-
-    g.fillStyle = "rgba(8,7,12,0.74)";
-    roundRect(g, w - pad - 36, pad + 4, 32, 12, 3);
-    g.fill();
-    g.fillStyle = "#f4eefe";
-    g.font = "600 7px Inter, sans-serif";
-    g.fillText(spec.viewers, w - pad - 31, pad + 12.6);
-
-    g.fillStyle = "#c9b6ff";
-    g.beginPath();
-    g.arc(pad + 7, h - 17, 5.5, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = "#f3eefc";
-    g.font = "600 8px Inter, sans-serif";
-    g.fillText(spec.creator, pad + 16, h - 18);
-    g.fillStyle = "#c4bad4";
-    g.font = "500 8px Inter, sans-serif";
-    var title = spec.title.length > 28 ? spec.title.slice(0, 27) + "…" : spec.title;
-    g.fillText(title, pad, h - 6);
-
-    g.strokeStyle = "rgba(177, 76, 255, 0.34)";
-    g.lineWidth = 1;
-    roundRect(g, 0.5, 0.5, w - 1, h - 1, 8);
-    g.stroke();
-    return c;
+    var srcH = img.naturalHeight;
+    var srcW = srcH * (w / h);
+    if (srcW > img.naturalWidth) {
+      srcW = img.naturalWidth;
+      srcH = srcW * (h / w);
+    }
+    var sx = (img.naturalWidth - srcW) * 0.5;
+    var sy = (img.naturalHeight - srcH) * 0.38;
+    g.drawImage(img, sx, sy, srcW, srcH, x, y, w, h);
   }
 
   function layout() {
     var mobile = mobileMq.matches;
     cardW = mobile ? 158 : 204;
-    cardH = mobile ? 98 : 124;
+    cardH = mobile ? 108 : 128;
     gap = mobile ? 8 : 10;
     var colW = cardW + gap;
     var count = Math.max(3, Math.ceil(cssW / colW) + 1);
     var rows = Math.ceil(cssH / (cardH + gap)) + 3;
     cols = [];
     cards = [];
-    thumbs = STREAMS.map(function (spec) { return makeThumb(spec, cardW, cardH); });
     for (var c = 0; c < count; c++) {
       cols.push({
         x: c * colW - (c % 2) * 16,
         y: (c * 41) % (cardH + gap),
-        speed: ((mobile ? 10 : 14) + (c % 3) * 2.2) * (c % 2 === 0 ? 1 : -1),
+        speed: ((mobile ? 7 : 9) + (c % 3) * 1.4) * (c % 2 === 0 ? 1 : -1),
         rows: rows
       });
       for (var r = 0; r < rows; r++) {
@@ -698,27 +180,42 @@
     return { x: col.x, y: y, w: cardW, h: cardH };
   }
 
-  function makeSpider() {
-    var scale = mobileMq.matches ? 1.62 : 2.78;
-    var x = cssW * (mobileMq.matches ? 0.74 : 0.72);
-    var y = Math.min(cssH * 0.2, mobileMq.matches ? 148 : 176);
-    var legs = [];
+  function columnAt(x) {
+    var best = cols[0];
+    var bestD = 1e9;
+    for (var i = 0; i < cols.length; i++) {
+      var col = cols[i];
+      if (x >= col.x && x <= col.x + cardW) return col;
+      var d = Math.abs(x - (col.x + cardW * 0.5));
+      if (d < bestD) {
+        bestD = d;
+        best = col;
+      }
+    }
+    return best;
+  }
+
+  function makeLegs() {
+    // Signed angles are relative to heading: negative is the left flank, positive the right.
+    // Groups are the two alternating tetrapods: L1 R2 L3 R4, then R1 L2 R3 L4.
     var bases = [
-      { side: -1, ang: -2.62, reach: 46 },
-      { side: 1, ang: -2.62, reach: 46 },
-      { side: -1, ang: -1.92, reach: 58 },
-      { side: 1, ang: -1.92, reach: 58 },
-      { side: -1, ang: -1.18, reach: 58 },
-      { side: 1, ang: -1.18, reach: 58 },
-      { side: -1, ang: -0.48, reach: 46 },
-      { side: 1, ang: -0.48, reach: 46 }
+      { side: -1, ang: -0.62, reach: 34, group: 0, phase: 0.05 },
+      { side: 1, ang: 0.62, reach: 34, group: 1, phase: 0.05 },
+      { side: -1, ang: -1.18, reach: 41, group: 1, phase: 0.03 },
+      { side: 1, ang: 1.18, reach: 41, group: 0, phase: 0.03 },
+      { side: -1, ang: -1.92, reach: 41, group: 0, phase: 0.015 },
+      { side: 1, ang: 1.92, reach: 41, group: 1, phase: 0.015 },
+      { side: -1, ang: -2.52, reach: 34, group: 1, phase: 0 },
+      { side: 1, ang: 2.52, reach: 34, group: 0, phase: 0 }
     ];
+    var legs = [];
     for (var i = 0; i < 8; i++) {
       legs.push({
         side: bases[i].side,
         ang: bases[i].ang,
         reach: bases[i].reach,
-        group: i % 2,
+        group: bases[i].group,
+        phase: bases[i].phase,
         footX: 0,
         footY: 0,
         plantX: 0,
@@ -727,46 +224,107 @@
         fromY: 0,
         toX: 0,
         toY: 0,
-        swing: 0
+        swing: 0,
+        lift: 0,
+        delay: 0,
+        planted: true,
+        swinging: false,
+        ready: false,
+        col: 0
       });
     }
+    return legs;
+  }
+
+  function viewH() {
+    var top = canvas.getBoundingClientRect().top;
+    var visible = (window.innerHeight || cssH) - Math.max(0, top) - 10;
+    return Math.max(320, Math.min(cssH, visible));
+  }
+
+  function edgePose(edge) {
+    var h = viewH();
+    if (edge === 0) return { x: cssW * (0.28 + Math.random() * 0.5), y: -18, heading: Math.PI / 2 };
+    if (edge === 1) return { x: cssW + 18, y: h * (0.18 + Math.random() * 0.42), heading: Math.PI };
+    if (edge === 2) return { x: cssW * (0.34 + Math.random() * 0.46), y: h + 18, heading: -Math.PI / 2 };
+    return { x: -18, y: h * (0.18 + Math.random() * 0.42), heading: 0 };
+  }
+
+  function makeSpider(entryEdge) {
+    var scale = mobileMq.matches ? 1.62 : 2.72;
+    var edge = entryEdge == null ? Math.floor(Math.random() * 4) : entryEdge;
+    var pose = edgePose(edge);
     return {
       scale: scale,
-      x: x,
-      y: y,
-      heading: -0.2,
-      look: -0.2,
-      speed: 34 * scale,
-      dist: 0,
-      state: "wander",
+      x: pose.x,
+      y: pose.y,
+      heading: pose.heading,
+      look: pose.heading,
+      speed: (mobileMq.matches ? 28 : 44),
+      state: "enter",
       target: null,
       silk: 0,
       eatT: 0,
       pounce: false,
       wanderT: 0,
-      legs: legs,
-      mouthX: x,
-      mouthY: y
+      pauseT: 0,
+      roamT: 0,
+      roamX: pose.x,
+      roamY: pose.y,
+      roamPick: 0,
+      exitEdge: -1,
+      entryEdge: edge,
+      turn: 0,
+      tilt: 0,
+      bob: 0,
+      shift: 0,
+      settle: 0,
+      fidget: 0.8,
+      pauseCool: 0,
+      stepCool: 0.16,
+      stalkT: 0,
+      swingGroup: -1,
+      nextGroup: 0,
+      legs: makeLegs(),
+      mouthX: pose.x,
+      mouthY: pose.y
     };
+  }
+
+  function bodyPose() {
+    var s = spider;
+    var shift = s.shift || 0;
+    return {
+      x: s.x + Math.cos(s.heading + Math.PI / 2) * shift,
+      y: s.y + Math.sin(s.heading + Math.PI / 2) * shift - (s.bob || 0)
+    };
+  }
+
+  function legAngle(leg) {
+    return spider.heading + leg.ang;
   }
 
   function hipOf(leg) {
     var s = spider;
-    var ang = s.heading + (leg.side < 0 ? leg.ang : -Math.PI - leg.ang);
-    var dist = 11 * s.scale;
+    var pose = bodyPose();
+    var ang = legAngle(leg);
+    var dist = 9.6 * s.scale;
+    var along = Math.abs(leg.ang) < 1.5 ? 5.4 : -2.1;
     return {
-      x: s.x + Math.cos(s.heading) * (leg.ang > -1.5 ? 5 : -3) * s.scale + Math.cos(ang) * dist,
-      y: s.y + Math.sin(s.heading) * (leg.ang > -1.5 ? 5 : -3) * s.scale + Math.sin(ang) * dist
+      x: pose.x + Math.cos(s.heading) * along * s.scale + Math.cos(ang) * dist,
+      y: pose.y + Math.sin(s.heading) * along * s.scale + Math.sin(ang) * dist
     };
   }
 
   function plantTarget(leg) {
     var s = spider;
     var hip = hipOf(leg);
-    var ang = s.heading + (leg.side < 0 ? leg.ang : -Math.PI - leg.ang);
+    var ang = legAngle(leg);
+    var lead = s.state === "strike" ? 9 : s.state === "lock" ? 4 : 6;
+    var turnBias = clamp(s.turn, -1.4, 1.4) * leg.side * 4.6;
     return {
-      x: hip.x + Math.cos(ang) * leg.reach * s.scale,
-      y: hip.y + Math.sin(ang) * leg.reach * s.scale
+      x: hip.x + Math.cos(ang) * leg.reach * s.scale + Math.cos(s.heading) * lead * s.scale * 0.15 + Math.cos(s.heading + Math.PI / 2) * turnBias * s.scale * 0.08,
+      y: hip.y + Math.sin(ang) * leg.reach * s.scale + Math.sin(s.heading) * lead * s.scale * 0.15 + Math.sin(s.heading + Math.PI / 2) * turnBias * s.scale * 0.08
     };
   }
 
@@ -782,40 +340,213 @@
     return { x: sx + nx * a + -ny * h * bend, y: sy + ny * a + nx * h * bend };
   }
 
-  function updateLegs() {
+  function groupPlanted(group) {
+    for (var i = 0; i < spider.legs.length; i++) {
+      if (spider.legs[i].group === group && !spider.legs[i].planted) return false;
+    }
+    return true;
+  }
+
+  function gripSurface(leg, dt) {
+    var col = cols[leg.col] || columnAt(leg.footX);
+    if (!col) return;
+    leg.footX = leg.plantX;
+    leg.footY = leg.plantY + col.speed * dt;
+    leg.plantY = leg.footY;
+  }
+
+  function rememberColumn(leg, x) {
+    var col = columnAt(x);
+    leg.col = col ? cols.indexOf(col) : 0;
+  }
+
+  function overstretched(group) {
     var s = spider;
-    var stride = 28 * s.scale;
+    var limit = 52 * s.scale;
     for (var i = 0; i < s.legs.length; i++) {
       var leg = s.legs[i];
-      var phase = (s.dist / stride + leg.group * 0.5 + (i % 4) * 0.08) % 1;
+      if (leg.group !== group || !leg.planted) continue;
+      var hip = hipOf(leg);
+      if (hypot(leg.footX - hip.x, leg.footY - hip.y) > limit) return true;
+      if (leg.footY < -28 || leg.footY > viewH() + 28) return true;
+    }
+    return false;
+  }
+
+  function groupNeed(group) {
+    var s = spider;
+    var worst = 0;
+    for (var i = 0; i < s.legs.length; i++) {
+      var leg = s.legs[i];
+      if (leg.group !== group) continue;
       var target = plantTarget(leg);
-      if (!leg.footX && !leg.footY) {
+      var dist = hypot(leg.footX - target.x, leg.footY - target.y);
+      if (dist > worst) worst = dist;
+    }
+    return worst;
+  }
+
+  function beginSwing(group) {
+    var s = spider;
+    s.swingGroup = group;
+    s.settle = 0;
+    for (var i = 0; i < s.legs.length; i++) {
+      var leg = s.legs[i];
+      if (leg.group !== group) continue;
+      var target = plantTarget(leg);
+      var lead = s.state === "strike" ? 8 : 12;
+      var reach = Math.abs(s.turn) > 0.45 ? (leg.side * s.turn > 0 ? 0.82 : 1.1) : 1;
+      leg.delay = (leg.phase || 0) * (s.state === "strike" ? 0.4 : 1);
+      leg.swing = 0;
+      leg.lift = 0;
+      leg.swinging = true;
+      leg.fromX = leg.footX;
+      leg.fromY = leg.footY;
+      leg.toX = target.x + Math.cos(s.heading) * lead * s.scale * 0.22 * reach;
+      leg.toY = target.y + Math.sin(s.heading) * lead * s.scale * 0.22 * reach;
+      rememberColumn(leg, leg.toX);
+    }
+  }
+
+  function beginLegSwing(leg) {
+    var s = spider;
+    var target = plantTarget(leg);
+    s.swingGroup = leg.group;
+    s.settle = 0;
+    for (var i = 0; i < s.legs.length; i++) {
+      if (s.legs[i].group === leg.group && s.legs[i] !== leg) {
+        s.legs[i].delay = 99;
+        s.legs[i].swing = 1;
+        s.legs[i].lift = 0;
+        s.legs[i].swinging = false;
+      }
+    }
+    leg.delay = 0;
+    leg.swing = 0.001;
+    leg.lift = 0;
+    leg.swinging = true;
+    leg.planted = false;
+    leg.fromX = leg.footX;
+    leg.fromY = leg.footY;
+    leg.toX = target.x;
+    leg.toY = target.y;
+    rememberColumn(leg, leg.toX);
+  }
+
+  function needyPlantedLeg() {
+    var s = spider;
+    var worst = null;
+    var worstD = 11 * s.scale;
+    for (var i = 0; i < s.legs.length; i++) {
+      var leg = s.legs[i];
+      if (!leg.planted) continue;
+      var target = plantTarget(leg);
+      var dist = hypot(leg.footX - target.x, leg.footY - target.y);
+      if (dist > worstD) {
+        worstD = dist;
+        worst = leg;
+      }
+    }
+    return worst;
+  }
+
+  function updateLegs(dt) {
+    var s = spider;
+    var i, leg, col, target;
+    s.stepCool = Math.max(0, s.stepCool - dt);
+    s.settle = Math.max(0, (s.settle || 0) - dt);
+
+    for (i = 0; i < s.legs.length; i++) {
+      leg = s.legs[i];
+      if (!leg.ready) {
+        target = plantTarget(leg);
         leg.footX = target.x;
         leg.footY = target.y;
         leg.plantX = target.x;
         leg.plantY = target.y;
+        rememberColumn(leg, target.x);
+        leg.ready = true;
       }
-      if (phase > 0.62) {
-        if (leg.swing <= 0) {
+      if (leg.planted) gripSurface(leg, dt);
+    }
+
+    if (s.swingGroup >= 0) {
+      var done = true;
+      var swingDur = s.state === "strike" ? 0.24 : 0.44;
+      var peak = 0;
+      for (i = 0; i < s.legs.length; i++) {
+        leg = s.legs[i];
+        if (leg.group !== s.swingGroup || !leg.swinging) continue;
+        col = cols[leg.col] || columnAt(leg.toX);
+        if (col) leg.toY += col.speed * dt;
+        if (leg.delay > 0) {
+          leg.delay -= dt;
+          done = false;
+          continue;
+        }
+        if (leg.planted) {
+          leg.planted = false;
           leg.fromX = leg.footX;
           leg.fromY = leg.footY;
-          leg.toX = target.x + Math.cos(s.heading) * 9 * s.scale;
-          leg.toY = target.y + Math.sin(s.heading) * 9 * s.scale;
+          leg.swing = 0;
         }
-        leg.swing = clamp((phase - 0.62) / 0.38, 0, 1);
-        var t = leg.swing * leg.swing * (3 - 2 * leg.swing);
-        var lift = Math.sin(t * Math.PI) * 7 * s.scale;
-        leg.footX = lerp(leg.fromX, leg.toX, t);
-        leg.footY = lerp(leg.fromY, leg.toY, t) - lift;
-      } else {
-        if (leg.swing > 0) {
-          leg.plantX = leg.footX;
-          leg.plantY = leg.footY;
+        leg.swing = clamp(leg.swing + dt / swingDur, 0, 1);
+        var t = smooth(leg.swing);
+        var arc = Math.sin(t * Math.PI);
+        leg.lift = arc;
+        if (arc > peak) peak = arc;
+        var dx = leg.toX - leg.fromX;
+        var dy = leg.toY - leg.fromY;
+        var len = hypot(dx, dy) || 1;
+        var swingArc = arc * 3.6 * s.scale;
+        leg.footX = lerp(leg.fromX, leg.toX, t) + (-dy / len) * leg.side * swingArc;
+        leg.footY = lerp(leg.fromY, leg.toY, t) + (dx / len) * leg.side * swingArc - arc * 3.8 * s.scale;
+        if (leg.swing < 1) done = false;
+        else {
+          leg.planted = true;
+          leg.swinging = false;
+          leg.lift = 0;
+          leg.swing = 0;
+          leg.delay = 0;
+          leg.plantX = leg.toX;
+          leg.plantY = leg.toY;
+          leg.footX = leg.toX;
+          leg.footY = leg.toY;
+          rememberColumn(leg, leg.toX);
         }
-        leg.swing = 0;
-        leg.footX = leg.plantX;
-        leg.footY = leg.plantY;
       }
+      s.bob = peak * 1.85 * s.scale;
+      if (done) {
+        s.nextGroup = 1 - s.swingGroup;
+        s.swingGroup = -1;
+        s.bob = 0;
+        s.stepCool = 0.12 + Math.random() * 0.07;
+        s.settle = 0.34 + Math.random() * 0.16;
+        s.fidget = 0.72 + Math.random() * 0.36;
+      }
+      return;
+    }
+
+    s.bob = lerp(s.bob || 0, s.settle > 0 ? -0.48 * s.scale : 0, Math.min(1, dt * 7));
+    s.fidget = Math.max(0, (s.fidget || 0) - dt);
+    if (s.settle > 0 && !overstretched(0) && !overstretched(1)) return;
+
+    var stride = (s.state === "pause" || s.state === "lock" ? 15 : 11) * s.scale;
+    if (Math.abs(s.turn) > 0.55) stride *= 0.72;
+    var first = s.nextGroup;
+    var second = 1 - first;
+    var order = [first, second];
+    for (var g = 0; g < 2; g++) {
+      var group = order[g];
+      if (!groupPlanted(group) || !groupPlanted(1 - group)) continue;
+      if (overstretched(group) || (s.stepCool <= 0 && groupNeed(group) > stride)) {
+        beginSwing(group);
+        return;
+      }
+    }
+    if (s.fidget <= 0 && (s.state === "pause" || s.state === "lock")) {
+      var needy = needyPlantedLeg();
+      if (needy) beginLegSwing(needy);
     }
   }
 
@@ -827,10 +558,40 @@
     return { x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height };
   }
 
+  function copyBox() {
+    var copy = document.querySelector(".hero-copy");
+    if (!copy) return null;
+    var a = canvas.getBoundingClientRect();
+    var b = copy.getBoundingClientRect();
+    return { x: b.left - a.left, y: b.top - a.top, w: b.width, h: b.height };
+  }
+
   function coveredByStage(x, y) {
     var box = stageBox();
     if (!box) return false;
     return x > box.x - 12 && x < box.x + box.w + 12 && y > box.y - 8 && y < box.y + box.h + 8;
+  }
+
+  function coveredByCopy(x, y) {
+    var box = copyBox();
+    if (!box) return false;
+    return x > box.x - 8 && x < box.x + box.w + 8 && y > box.y - 8 && y < box.y + box.h + 8;
+  }
+
+  function pickRoamPoint(s) {
+    var h = viewH();
+    var inset = mobileMq.matches ? 78 : 108;
+    var minTravel = mobileMq.matches ? 120 : 190;
+    var x = s.x;
+    var y = s.y;
+    for (var i = 0; i < 10; i++) {
+      x = inset + Math.random() * Math.max(80, cssW - inset * 2);
+      y = inset + Math.random() * Math.max(80, h - inset * 2);
+      if (hypot(x - s.x, y - s.y) >= minTravel && !coveredByCopy(x, y) && x > cssW * 0.4) break;
+    }
+    s.roamX = x;
+    s.roamY = y;
+    s.roamPick = 5.2 + Math.random() * 3.4;
   }
 
   function visibleCards() {
@@ -839,7 +600,7 @@
       var card = cards[i];
       if (card.eaten > 0.85) continue;
       var p = cardPos(card);
-      if (p.y + p.h < -10 || p.y > cssH + 10 || p.x + p.w < 0 || p.x > cssW) continue;
+      if (p.y + p.h < -10 || p.y > viewH() + 10 || p.x + p.w < 0 || p.x > cssW) continue;
       list.push({ card: card, pos: p, cx: p.x + p.w / 2, cy: p.y + p.h / 2 });
     }
     return list;
@@ -849,12 +610,11 @@
     var list = visibleCards();
     var best = null;
     var bestScore = 1e9;
-    var box = stageBox();
     for (var i = 0; i < list.length; i++) {
       var item = list[i];
       var d = hypot(item.cx - spider.x, item.cy - spider.y);
-      var score = d + (item.cx < cssW * 0.5 ? 220 : 0) + (item.cy > Math.min(cssH * 0.52, 500) ? 180 : 0) + (coveredByStage(item.cx, item.cy) ? 420 : 0) + (box && item.cy > box.y - 70 ? 260 : 0);
-      if (score < bestScore && d > 36) {
+      var score = d + (coveredByCopy(item.cx, item.cy) ? 160 : 0) + (coveredByStage(item.cx, item.cy) ? 90 : 0) + (item.cx < cssW * 0.46 ? 70 : 0);
+      if (score < bestScore && d > 28) {
         bestScore = score;
         best = item;
       }
@@ -864,27 +624,25 @@
 
   function spawnClips(x, y, specIndex) {
     var count = Math.random() > 0.35 ? 2 : 1;
-    var box = stageBox();
-    y = Math.max(96, y - 28);
-    if (box) y = Math.min(y, box.y - 86);
-    x = clamp(x, cssW * 0.52, cssW - 70);
+    y = clamp(y - 24, 90, viewH() - 90);
+    x = clamp(x, 70, cssW - 70);
     for (var i = 0; i < count; i++) {
       clips.push({
-        x: x + (i === 0 ? -28 : 34),
-        y: y - 18,
-        vx: (i === 0 ? -16 : 20),
-        vy: -58 - Math.random() * 14,
+        x: x + (i === 0 ? -30 : 32),
+        y: y - 16,
+        vx: i === 0 ? -10 : 12,
+        vy: -28 - Math.random() * 8,
         life: 0,
-        max: 2.35,
+        max: 3.1,
         dur: i === 0 ? "0:24" : "0:18",
-        rot: i === 0 ? -0.08 : 0.1,
+        rot: i === 0 ? -0.06 : 0.08,
         spec: specIndex
       });
     }
   }
 
   function burst(box, mx, my) {
-    var n = mobileMq.matches ? 22 : 36;
+    var n = mobileMq.matches ? 18 : 28;
     for (var i = 0; i < n; i++) {
       particles.push({
         x: box.x + Math.random() * box.w,
@@ -892,209 +650,276 @@
         tx: mx,
         ty: my,
         life: 0,
-        max: 0.42 + Math.random() * 0.28,
+        max: 0.48 + Math.random() * 0.28,
         hue: Math.random() > 0.5 ? PINK : PURPLE
       });
     }
-    for (var s = 0; s < 8; s++) {
+    for (var s = 0; s < 7; s++) {
       shards.push({
         x: box.x + box.w * 0.5,
         y: box.y + box.h * 0.5,
-        vx: (Math.random() - 0.5) * 90,
-        vy: (Math.random() - 0.5) * 70,
+        vx: (Math.random() - 0.5) * 54,
+        vy: (Math.random() - 0.5) * 42,
         rot: Math.random() * Math.PI,
         life: 0,
-        max: 0.38 + Math.random() * 0.18,
+        max: 0.42 + Math.random() * 0.16,
         w: 8 + Math.random() * 10,
-        h: 5 + Math.random() * 7
+        h: 5 + Math.random() * 7,
+        spec: spider.target ? spider.target.card.spec : 0
       });
     }
+  }
+
+  function offscreen(s) {
+    return s.x < -70 || s.x > cssW + 70 || s.y < -70 || s.y > viewH() + 70;
+  }
+
+  function beginExit(s) {
+    var edge = Math.floor(Math.random() * 4);
+    if (edge === s.entryEdge) edge = (edge + 1 + Math.floor(Math.random() * 3)) % 4;
+    s.exitEdge = edge;
+    s.state = "exit";
+    s.target = null;
+  }
+
+  function exitHeading(s) {
+    if (s.exitEdge === 0) return -Math.PI / 2;
+    if (s.exitEdge === 1) return 0;
+    if (s.exitEdge === 2) return Math.PI / 2;
+    return Math.PI;
   }
 
   function updateSpider(dt) {
     var s = spider;
     s.wanderT += dt;
+    s.roamT += dt;
     huntWait -= dt;
+
+    if (s.state === "enter" && s.x > 52 && s.x < cssW - 52 && s.y > 52 && s.y < viewH() - 52) {
+      s.state = "pause";
+      s.pauseT = 0.28 + Math.random() * 0.22;
+      pickRoamPoint(s);
+    }
 
     if (s.state === "wander" && huntWait <= 0) {
       var t = pickTarget();
       if (t) {
         s.target = t;
         s.state = "stalk";
-        s.pounce = Math.random() > 0.55;
-      } else huntWait = 0.7;
+        s.stalkT = 0;
+        s.pounce = Math.random() > 0.58;
+      } else huntWait = 1.1;
+    }
+
+    if ((s.state === "wander" || s.state === "pause") && s.roamT > 14 && Math.random() < dt * 0.16) {
+      beginExit(s);
     }
 
     var desired = s.heading;
     var speed = s.speed;
-    if (s.state === "stalk" && s.target) {
+    var turnRate = 0.72;
+
+    s.pauseCool = Math.max(0, (s.pauseCool || 0) - dt);
+
+    if (s.state === "pause") {
+      speed = 0;
+      s.pauseT -= dt;
+      desired = s.heading + Math.sin(s.wanderT * 0.35) * 0.08;
+      if (s.pauseT <= 0) {
+        s.state = "wander";
+        s.pauseCool = 2.6 + Math.random() * 1.4;
+      }
+    } else if (s.state === "enter") {
+      speed = s.speed * 0.92;
+      desired = s.heading;
+      turnRate = 0.55;
+    } else if (s.state === "exit") {
+      speed = s.speed * 0.88;
+      desired = exitHeading(s);
+      turnRate = 0.6;
+      if (offscreen(s)) {
+        var next = (s.exitEdge + 1 + Math.floor(Math.random() * 3)) % 4;
+        spider = makeSpider(next);
+        updateLegs(0);
+        return;
+      }
+    } else if (s.state === "stalk" && s.target) {
       var live = null;
       var vis = visibleCards();
       for (var i = 0; i < vis.length; i++) if (vis[i].card.id === s.target.card.id) live = vis[i];
       if (!live) {
         s.state = "wander";
         s.target = null;
-        huntWait = 1.2;
+        huntWait = 1.6;
       } else {
         s.target = live;
+        s.stalkT = (s.stalkT || 0) + dt;
         desired = Math.atan2(live.cy - s.y, live.cx - s.x);
         var dist = hypot(live.cx - s.x, live.cy - s.y);
-        speed = dist > 90 ? s.speed * 1.28 : s.speed * 0.58;
-        if (dist < 62 * s.scale) {
+        speed = dist > 120 ? s.speed * 1.05 : s.speed * 0.84;
+        turnRate = 0.95;
+        if (s.stalkT > 4.8) {
+          var nearer = pickTarget();
+          if (nearer) s.target = nearer;
+          s.stalkT = 0;
+        }
+        if (dist < 54 * s.scale * 0.42) {
           s.state = "lock";
           s.eatT = 0;
+          s.stalkT = 0;
         }
       }
     } else if (s.state === "lock") {
-      speed = s.speed * 0.1;
+      speed = 0;
+      turnRate = 1.05;
       if (s.target) desired = Math.atan2(s.target.cy - s.y, s.target.cx - s.x);
       s.eatT += dt;
-      if (s.eatT > 0.32) {
+      if (s.eatT > 0.55) {
         s.state = "strike";
         s.silk = 0;
         s.eatT = 0;
       }
     } else if (s.state === "strike") {
-      speed = s.pounce ? s.speed * 1.8 : 0;
+      speed = s.pounce ? s.speed * 1.65 : 0;
+      turnRate = 1.4;
       if (s.target) desired = Math.atan2(s.target.cy - s.y, s.target.cx - s.x);
       s.eatT += dt;
-      if (!s.pounce) s.silk = s.eatT < 0.14 ? s.eatT / 0.14 : s.eatT < 0.36 ? 1 : Math.max(0, 1 - (s.eatT - 0.36) / 0.16);
-      if (s.eatT > 0.16 && s.target && s.target.card.eaten === 0) {
+      if (!s.pounce) s.silk = s.eatT < 0.16 ? s.eatT / 0.16 : s.eatT < 0.34 ? 1 : Math.max(0, 1 - (s.eatT - 0.34) / 0.14);
+      if (s.eatT > 0.18 && s.target && s.target.card.eaten === 0) {
         s.target.card.eaten = 0.001;
         s.target.card.flash = 1;
         burst(s.target.pos, s.mouthX, s.mouthY);
       }
-      if (s.eatT > 0.54) {
+      if (s.eatT > 0.5) {
         if (s.target) spawnClips(s.target.cx, s.target.cy, s.target.card.spec);
-        s.state = "wander";
+        s.state = "pause";
+        s.pauseT = 0.85;
         s.target = null;
         s.silk = 0;
-        huntWait = 3.1 + Math.random() * 1.4;
+        huntWait = 4.6 + Math.random() * 1.8;
       }
     } else {
-      desired = s.heading + Math.sin(s.wanderT * 0.5) * 0.5 + Math.sin(s.wanderT * 0.19) * 0.22;
-      var margin = 72 * s.scale;
-      var leftBound = cssW * (mobileMq.matches ? 0.4 : 0.48);
-      if (s.x < Math.max(margin, leftBound)) desired = 0.08;
-      if (s.x > cssW - margin) desired = Math.PI - 0.08;
-      if (s.y < margin) desired = Math.PI / 2;
-      if (s.y > cssH - margin) desired = -Math.PI / 2;
+      s.roamPick -= dt;
+      if (s.roamPick <= 0 || hypot(s.roamX - s.x, s.roamY - s.y) < 46) pickRoamPoint(s);
+      desired = Math.atan2(s.roamY - s.y, s.roamX - s.x);
+      speed = s.speed;
+      turnRate = 0.58;
+      if (s.pauseCool <= 0 && s.wanderT > 3.4 && Math.sin(s.wanderT * 0.27) > 0.94) {
+        s.state = "pause";
+        s.pauseT = 0.42 + Math.random() * 0.38;
+      }
+      if (s.x < 86) desired = 0.12;
+      if (s.x > cssW - 86) desired = Math.PI - 0.12;
+      if (s.y < 86) desired = Math.PI / 2;
+      if (s.y > viewH() - 92) desired = -Math.PI / 2;
     }
 
-    s.heading += angDiff(s.heading, desired) * Math.min(1, dt * (s.state === "wander" ? 1.7 : 3.8));
+    var before = s.heading;
+    s.heading += angDiff(s.heading, desired) * Math.min(1, dt * turnRate);
+    s.turn = lerp(s.turn || 0, angDiff(before, s.heading) / Math.max(dt, 0.001), Math.min(1, dt * 5));
+    var swingLean = 0;
+    if (s.swingGroup >= 0) swingLean = (s.swingGroup === 0 ? -1 : 1) * 0.045;
+    s.tilt = lerp(s.tilt, clamp(s.turn * 0.09, -0.2, 0.2) + swingLean + (s.state === "strike" ? 0.11 : s.state === "lock" ? 0.05 : 0), Math.min(1, dt * 2.8));
+    var shiftTarget = 0;
+    if (s.swingGroup >= 0) shiftTarget = (s.swingGroup === 0 ? 2.15 : -2.15) * s.scale;
+    else if (Math.abs(s.turn) > 0.2) shiftTarget = clamp(s.turn, -1.2, 1.2) * 1.08 * s.scale;
+    if (s.state === "strike") shiftTarget += 1.55 * s.scale;
+    if (s.state === "lock") shiftTarget += 0.55 * s.scale;
+    s.shift = lerp(s.shift || 0, shiftTarget, Math.min(1, dt * 4.4));
     var lookTarget = s.target ? Math.atan2(s.target.cy - s.y, s.target.cx - s.x) : s.heading;
-    s.look += angDiff(s.look, lookTarget) * Math.min(1, dt * 6.8);
+    s.look += angDiff(s.look, lookTarget) * Math.min(1, dt * 1.6);
+    if (s.settle > 0) {
+      if (s.state === "enter" || s.state === "exit") speed *= 0.9;
+      else if (s.state === "stalk" || s.state === "strike") speed *= 0.42;
+      else speed *= 0.04;
+    }
+    else if (s.swingGroup >= 0) speed *= 0.92;
+    else if (overstretched(0) || overstretched(1)) speed *= 0.42;
     s.x += Math.cos(s.heading) * speed * dt;
     s.y += Math.sin(s.heading) * speed * dt;
-    var leftBound = cssW * (mobileMq.matches ? 0.4 : 0.48);
-    if (s.x < leftBound) {
-      s.x = leftBound;
-      if (s.state === "wander") s.heading = 0.1;
-    }
-    var box = stageBox();
-    var clear = 34 * s.scale;
-    if (box && s.x > box.x - 28 && s.x < box.x + box.w + 28 && s.y > box.y - clear) {
-      s.y = box.y - clear;
-      if (s.state === "wander" || s.state === "stalk") s.heading = -Math.PI / 2 + Math.sin(s.wanderT) * 0.35;
-    }
-    s.dist += Math.max(speed, 8) * dt;
-    s.mouthX = s.x + Math.cos(s.look) * 20 * s.scale;
-    s.mouthY = s.y + Math.sin(s.look) * 20 * s.scale;
-    updateLegs();
-  }
-
-  function drawChat(x, y, w, h, seed) {
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(x, y, w, h);
-    ctx.clip();
-    for (var i = 0; i < 5; i++) {
-      var line = CHAT[(i + seed) % CHAT.length];
-      var yy = y + h - ((time * 16 + i * 12 + seed * 3) % (h + 12));
-      ctx.fillStyle = i % 2 ? "rgba(201,182,255,0.9)" : "rgba(255,122,184,0.88)";
-      ctx.font = "600 6px Inter, sans-serif";
-      ctx.fillText(line[0], x + 3, yy);
-      ctx.fillStyle = "rgba(236,230,246,0.78)";
-      ctx.font = "500 6px Inter, sans-serif";
-      ctx.fillText(line[1], x + 22, yy);
-    }
-    ctx.restore();
-  }
-
-  function drawLiveBits(card, p) {
-    var spec = STREAMS[card.spec];
-    var thumbH = p.h - 32;
-    if (spec.kind === "react") drawChat(p.x + p.w * 0.62, p.y + p.h * 0.42, p.w * 0.32, thumbH * 0.42, card.row);
-    if (spec.kind === "chat" || spec.kind === "podcast") drawChat(p.x + p.w * 0.64, p.y + 12, p.w * 0.3, thumbH - 16, card.col);
-    if (spec.kind === "fps" && Math.sin(time * 9 + card.row) > 0.55) {
-      ctx.fillStyle = "rgba(255,230,160,0.85)";
-      ctx.fillRect(p.x + p.w * 0.4, p.y + thumbH * 0.52, 5, 2);
-    }
-    if (spec.kind === "race") {
-      var dash = (time * 28 + card.col * 7) % 14;
-      ctx.strokeStyle = "rgba(255,220,120,0.55)";
-      ctx.setLineDash([4, 6]);
-      ctx.lineDashOffset = -dash;
-      ctx.beginPath();
-      ctx.moveTo(p.x + p.w * 0.5, p.y + thumbH * 0.52);
-      ctx.lineTo(p.x + p.w * 0.53, p.y + thumbH - 2);
-      ctx.stroke();
-      ctx.setLineDash([]);
-    }
-    if (spec.kind === "irl") {
-      ctx.strokeStyle = "rgba(180,200,255,0.22)";
-      for (var r = 0; r < 5; r++) {
-        var rx = p.x + 10 + ((time * 40 + r * 18 + card.row * 5) % (p.w - 20));
-        ctx.beginPath();
-        ctx.moveTo(rx, p.y + 10);
-        ctx.lineTo(rx - 3, p.y + 22);
-        ctx.stroke();
-      }
-    }
-    if (!spec.live) {
-      var prog = (time * 0.08 + card.col * 0.13) % 1;
-      ctx.fillStyle = "rgba(255,255,255,0.2)";
-      ctx.fillRect(p.x + 6, p.y + p.h - 34, p.w - 12, 2);
-      ctx.fillStyle = PINK;
-      ctx.fillRect(p.x + 6, p.y + p.h - 34, (p.w - 12) * prog, 2);
-    } else if (Math.sin(time * 4 + card.row) > 0.15) {
-      ctx.fillStyle = "rgba(255,61,122,0.95)";
-      roundRect(ctx, p.x + 9, p.y + 9, 28, 12, 3);
-      ctx.fill();
-      ctx.fillStyle = "#fff";
-      ctx.font = "700 7px Inter, sans-serif";
-      ctx.fillText("LIVE", p.x + 13, p.y + 17.6);
-    }
+    s.mouthX = s.x + Math.cos(s.look) * 18 * s.scale;
+    s.mouthY = s.y + Math.sin(s.look) * 18 * s.scale;
+    updateLegs(dt);
   }
 
   function drawCard(card) {
     var p = cardPos(card);
-    if (p.y + p.h < -20 || p.y > cssH + 20) return;
+    if (p.y + p.h < -20 || p.y > cssH + 20 || p.x + p.w < -20 || p.x > cssW + 20) return;
+    var spec = STREAMS[card.spec];
+    var img = images[card.spec];
+    var thumbH = p.h - 34;
     ctx.save();
     if (card.eaten > 0) {
       var k = clamp(card.eaten, 0, 1);
       ctx.globalAlpha = 1 - k * 0.94;
       ctx.translate(p.x + p.w / 2, p.y + p.h / 2);
-      ctx.scale(1 - k * 0.34, 1 - k * 0.55);
+      ctx.scale(1 - k * 0.28, 1 - k * 0.46);
       ctx.translate(-(p.x + p.w / 2), -(p.y + p.h / 2));
       if (card.flash > 0) {
         ctx.shadowColor = PINK;
-        ctx.shadowBlur = 20 * card.flash;
+        ctx.shadowBlur = 16 * card.flash;
       }
     }
-    ctx.drawImage(thumbs[card.spec], p.x, p.y, p.w, p.h);
-    if (card.eaten <= 0) drawLiveBits(card, p);
-    if (card.eaten > 0 && card.eaten < 1) {
-      ctx.globalAlpha = 0.45 * (1 - card.eaten);
-      ctx.strokeStyle = Math.sin(time * 30) > 0 ? PINK : PURPLE;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(p.x + 8, p.y + 8);
-      ctx.lineTo(p.x + p.w - 10, p.y + p.h - 12);
-      ctx.moveTo(p.x + p.w - 12, p.y + 10);
-      ctx.lineTo(p.x + 12, p.y + p.h - 8);
-      ctx.stroke();
+    roundRect(ctx, p.x, p.y, p.w, p.h, 8);
+    ctx.fillStyle = "#100e16";
+    ctx.fill();
+    ctx.save();
+    roundRect(ctx, p.x + 4, p.y + 4, p.w - 8, thumbH, 5);
+    ctx.clip();
+    var pan = Math.sin(time * 0.18 + card.row * 0.7 + card.col);
+    coverDraw(ctx, img, p.x + 4, p.y + 4, p.w - 8, thumbH, pan);
+    var shade = ctx.createLinearGradient(p.x, p.y + thumbH - 18, p.x, p.y + thumbH + 4);
+    shade.addColorStop(0, "rgba(0,0,0,0)");
+    shade.addColorStop(1, "rgba(0,0,0,0.38)");
+    ctx.fillStyle = shade;
+    ctx.fillRect(p.x + 4, p.y + 4, p.w - 8, thumbH);
+    ctx.restore();
+
+    if (spec.live) {
+      var pulse = 0.72 + Math.sin(time * 3.2 + card.row) * 0.28;
+      ctx.fillStyle = "rgba(255,61,122," + pulse.toFixed(3) + ")";
+      roundRect(ctx, p.x + 9, p.y + 9, 30, 13, 3);
+      ctx.fill();
+      ctx.fillStyle = "#fff";
+      ctx.font = "700 8px Inter, sans-serif";
+      ctx.fillText("LIVE", p.x + 14, p.y + 18.4);
+    } else {
+      ctx.fillStyle = "rgba(8,7,12,0.78)";
+      roundRect(ctx, p.x + 9, p.y + 9, 46, 13, 3);
+      ctx.fill();
+      ctx.fillStyle = "#f3eefc";
+      ctx.font = "600 8px Inter, sans-serif";
+      ctx.fillText(spec.dur, p.x + 13, p.y + 18.4);
+      var prog = (time * 0.035 + card.col * 0.11) % 1;
+      ctx.fillStyle = "rgba(255,255,255,0.22)";
+      ctx.fillRect(p.x + 8, p.y + thumbH + 1, p.w - 16, 2);
+      ctx.fillStyle = PINK;
+      ctx.fillRect(p.x + 8, p.y + thumbH + 1, (p.w - 16) * prog, 2);
     }
+
+    ctx.fillStyle = "rgba(8,7,12,0.74)";
+    roundRect(ctx, p.x + p.w - 42, p.y + 9, 33, 13, 3);
+    ctx.fill();
+    ctx.fillStyle = "#f4eefe";
+    ctx.font = "600 8px Inter, sans-serif";
+    ctx.fillText(spec.viewers, p.x + p.w - 38, p.y + 18.4);
+
+    ctx.fillStyle = "#d7c7ff";
+    ctx.beginPath();
+    ctx.arc(p.x + 12, p.y + p.h - 16, 5.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = "#f4eefe";
+    ctx.font = "600 9px Inter, sans-serif";
+    ctx.fillText(spec.creator, p.x + 21, p.y + p.h - 17);
+    ctx.fillStyle = "#c9bfd8";
+    ctx.font = "500 8px Inter, sans-serif";
+    var title = spec.title.length > 30 ? spec.title.slice(0, 29) + "…" : spec.title;
+    ctx.fillText(title, p.x + 8, p.y + p.h - 6);
+
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.lineWidth = 1;
+    roundRect(ctx, p.x + 0.5, p.y + 0.5, p.w - 1, p.h - 1, 8);
+    ctx.stroke();
     ctx.restore();
   }
 
@@ -1104,17 +929,36 @@
     for (var i = 0; i < cards.length; i++) drawCard(cards[i]);
   }
 
-  function taper(x1, y1, x2, y2, w1, w2, rim) {
+  function shadowBlob(x, y, rx, ry, rot, alpha) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(rot);
+    var grd = ctx.createRadialGradient(0, 0, 1, 0, 0, Math.max(rx, ry));
+    grd.addColorStop(0, "rgba(0,0,0," + alpha + ")");
+    grd.addColorStop(1, "rgba(0,0,0,0)");
+    ctx.fillStyle = grd;
+    ctx.scale(rx, ry);
+    ctx.beginPath();
+    ctx.arc(0, 0, 1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  function taper(x1, y1, x2, y2, w1, w2) {
     var dx = x2 - x1;
     var dy = y2 - y1;
     var len = hypot(dx, dy) || 1;
     var nx = -dy / len;
     var ny = dx / len;
-    var grd = ctx.createLinearGradient(x1 + nx * w1, y1 + ny * w1, x1 - nx * w1, y1 - ny * w1);
-    grd.addColorStop(0, "#5a4a72");
-    grd.addColorStop(0.28, "#2a2238");
-    grd.addColorStop(0.62, "#14101c");
-    grd.addColorStop(1, "#07060b");
+    var lit = nx * -0.42 + ny * -0.9;
+    var hx = lit >= 0 ? nx : -nx;
+    var hy = lit >= 0 ? ny : -ny;
+    var grd = ctx.createLinearGradient(x1 + hx * w1, y1 + hy * w1, x1 - hx * w1, y1 - hy * w1);
+    grd.addColorStop(0, "#c8c1b8");
+    grd.addColorStop(0.16, "#7a736b");
+    grd.addColorStop(0.44, "#322e2a");
+    grd.addColorStop(0.76, "#151311");
+    grd.addColorStop(1, "#070605");
     ctx.beginPath();
     ctx.moveTo(x1 + nx * w1, y1 + ny * w1);
     ctx.lineTo(x2 + nx * w2, y2 + ny * w2);
@@ -1123,66 +967,127 @@
     ctx.closePath();
     ctx.fillStyle = grd;
     ctx.fill();
-    ctx.strokeStyle = rim;
-    ctx.lineWidth = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(x1 + hx * w1 * 0.42, y1 + hy * w1 * 0.42);
+    ctx.lineTo(x2 + hx * w2 * 0.42, y2 + hy * w2 * 0.42);
+    ctx.strokeStyle = "rgba(255,246,236,0.38)";
+    ctx.lineWidth = Math.max(0.55, w1 * 0.2);
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(x1 + nx * w1 * 0.55, y1 + ny * w1 * 0.55);
-    ctx.lineTo(x2 + nx * w2 * 0.55, y2 + ny * w2 * 0.55);
-    ctx.strokeStyle = "rgba(232,196,255,0.42)";
-    ctx.lineWidth = Math.max(0.6, w1 * 0.28);
+    ctx.moveTo(x1 - hx * w1 * 0.78, y1 - hy * w1 * 0.78);
+    ctx.lineTo(x2 - hx * w2 * 0.78, y2 - hy * w2 * 0.78);
+    ctx.strokeStyle = "rgba(186,150,214,0.14)";
+    ctx.lineWidth = 0.7;
     ctx.stroke();
   }
 
   function joint(x, y, r) {
-    var grd = ctx.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
-    grd.addColorStop(0, "#6a5a82");
-    grd.addColorStop(0.45, "#2a2238");
-    grd.addColorStop(1, "#0c0a12");
+    var grd = ctx.createRadialGradient(x - r * 0.34, y - r * 0.36, r * 0.08, x, y, r);
+    grd.addColorStop(0, "#9a948c");
+    grd.addColorStop(0.36, "#3c3834");
+    grd.addColorStop(1, "#0b0a09");
     ctx.fillStyle = grd;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.strokeStyle = "rgba(232,164,255,0.55)";
-    ctx.lineWidth = 0.7;
-    ctx.stroke();
-    ctx.fillStyle = "rgba(255,214,240,0.55)";
+    ctx.fillStyle = "rgba(255,255,255,0.26)";
     ctx.beginPath();
-    ctx.arc(x - r * 0.28, y - r * 0.28, r * 0.28, 0, Math.PI * 2);
+    ctx.arc(x - r * 0.28, y - r * 0.3, r * 0.22, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  function legPoints(leg) {
+    var s = spider;
+    var hip = hipOf(leg);
+    var lift = leg.lift || 0;
+    var ang = Math.atan2(leg.footY - hip.y, leg.footX - hip.x);
+    var coxaX = hip.x + Math.cos(ang) * 5.8 * s.scale;
+    var coxaY = hip.y + Math.sin(ang) * 5.8 * s.scale;
+    var ankleX = lerp(leg.footX, coxaX, 0.16);
+    var ankleY = lerp(leg.footY, coxaY, 0.16);
+    var knee = solveIk(coxaX, coxaY, ankleX, ankleY, 18.5 * s.scale, 22.5 * s.scale, leg.side);
+    var outX = Math.cos(ang + leg.side * Math.PI / 2);
+    var outY = Math.sin(ang + leg.side * Math.PI / 2);
+    var stance = (2.8 + lift * 2.5) * s.scale;
+    knee.x += outX * stance;
+    knee.y += outY * stance;
+    var camX = hip.x - knee.x;
+    var camY = hip.y - knee.y;
+    var camLen = hypot(camX, camY) || 1;
+    knee.x += (camX / camLen) * lift * 2.6 * s.scale;
+    knee.y += (camY / camLen) * lift * 2.6 * s.scale - (2.4 + lift * 10.8) * s.scale;
+    var foreshort = lift * 0.24;
+    var tibiaX = lerp(knee.x, ankleX, 0.52);
+    var tibiaY = lerp(knee.y, ankleY, 0.52) - lift * 2.8 * s.scale;
+    var footX = lerp(leg.footX, hip.x, foreshort);
+    var footY = lerp(leg.footY, hip.y, foreshort) - lift * 8.8 * s.scale;
+    return {
+      hip: hip,
+      coxaX: coxaX,
+      coxaY: coxaY,
+      knee: knee,
+      tibiaX: tibiaX,
+      tibiaY: tibiaY,
+      ankleX: lerp(ankleX, hip.x, foreshort * 0.4),
+      ankleY: lerp(ankleY, hip.y, foreshort * 0.4) - lift * 2.4 * s.scale,
+      footX: footX,
+      footY: footY,
+      groundX: leg.footX,
+      groundY: leg.footY,
+      ang: ang,
+      lift: lift
+    };
+  }
+
+  function drawSegShadow(x1, y1, x2, y2, w, lift) {
+    var mx = (x1 + x2) * 0.5 + 2.4;
+    var my = (y1 + y2) * 0.5 + 3.8 + lift * 6.2;
+    var len = hypot(x2 - x1, y2 - y1) * 0.5;
+    var ang = Math.atan2(y2 - y1, x2 - x1);
+    shadowBlob(mx, my, Math.max(6, len), w * (1.28 + lift * 0.52), ang, 0.5 - lift * 0.2);
+  }
+
+  function drawLegShadow(leg) {
+    var p = legPoints(leg);
+    var s = spider;
+    drawSegShadow(p.hip.x, p.hip.y, p.knee.x, p.knee.y, 2.8 * s.scale, p.lift);
+    drawSegShadow(p.knee.x, p.knee.y, p.groundX, p.groundY, 1.9 * s.scale, p.lift);
+    var contact = p.lift < 0.08;
+    shadowBlob(
+      p.groundX + 2.2,
+      p.groundY + 3.4,
+      (contact ? 5.1 : 6.1 - p.lift * 0.9) * s.scale,
+      (contact ? 2.45 : 3.05 - p.lift * 0.45) * s.scale,
+      p.ang,
+      contact ? 0.86 : 0.26 - p.lift * 0.1
+    );
+    if (contact) {
+      shadowBlob(p.groundX + 0.8, p.groundY + 1.4, 2.25 * s.scale, 1.12 * s.scale, p.ang, 0.72);
+    }
+  }
+
+  function legDepth(a, b) {
+    var lift = (a.lift || 0) - (b.lift || 0);
+    if (Math.abs(lift) > 0.04) return lift;
+    return (a.footY || 0) - (b.footY || 0);
   }
 
   function drawLeg(leg) {
     var s = spider;
-    var hip = hipOf(leg);
-    var ang = Math.atan2(leg.footY - hip.y, leg.footX - hip.x);
-    var coxaX = hip.x + Math.cos(ang) * 7.2 * s.scale;
-    var coxaY = hip.y + Math.sin(ang) * 7.2 * s.scale;
-    var ankleX = lerp(leg.footX, coxaX, 0.16);
-    var ankleY = lerp(leg.footY, coxaY, 0.16);
-    var knee = solveIk(coxaX, coxaY, ankleX, ankleY, 26 * s.scale, 30 * s.scale, leg.side);
-    var tibiaX = lerp(knee.x, ankleX, 0.52);
-    var tibiaY = lerp(knee.y, ankleY, 0.52);
-    ctx.save();
-    ctx.shadowColor = "rgba(177,76,255,0.34)";
-    ctx.shadowBlur = 10 * s.scale;
-    taper(hip.x, hip.y, coxaX, coxaY, 3.8 * s.scale, 3.05 * s.scale, "rgba(232,164,255,0.62)");
-    taper(coxaX, coxaY, knee.x, knee.y, 3.45 * s.scale, 2.55 * s.scale, "rgba(232,164,255,0.55)");
-    taper(knee.x, knee.y, tibiaX, tibiaY, 2.55 * s.scale, 1.9 * s.scale, "rgba(255,142,196,0.48)");
-    taper(tibiaX, tibiaY, ankleX, ankleY, 1.9 * s.scale, 1.35 * s.scale, "rgba(255,122,184,0.42)");
-    taper(ankleX, ankleY, leg.footX, leg.footY, 1.35 * s.scale, 0.55 * s.scale, "rgba(255,176,214,0.46)");
-    ctx.restore();
-    joint(coxaX, coxaY, 2.55 * s.scale);
-    joint(knee.x, knee.y, 2.75 * s.scale);
-    joint(tibiaX, tibiaY, 2.05 * s.scale);
-    joint(ankleX, ankleY, 1.65 * s.scale);
-    ctx.fillStyle = "#4a3a5c";
+    var p = legPoints(leg);
+    var thick = (1 + p.lift * 0.1) * (1 - p.lift * 0.06);
+    taper(p.hip.x, p.hip.y, p.coxaX, p.coxaY, 3.35 * s.scale * thick, 2.72 * s.scale * thick);
+    taper(p.coxaX, p.coxaY, p.knee.x, p.knee.y, 3.05 * s.scale * thick, 2.12 * s.scale * thick);
+    taper(p.knee.x, p.knee.y, p.tibiaX, p.tibiaY, 2.12 * s.scale * thick, 1.52 * s.scale * thick);
+    taper(p.tibiaX, p.tibiaY, p.ankleX, p.ankleY, 1.52 * s.scale * thick, 1.02 * s.scale * thick);
+    taper(p.ankleX, p.ankleY, p.footX, p.footY, 1.02 * s.scale * thick, 0.42 * s.scale);
+    joint(p.coxaX, p.coxaY, 2.45 * s.scale);
+    joint(p.knee.x, p.knee.y, 2.55 * s.scale);
+    joint(p.tibiaX, p.tibiaY, 1.78 * s.scale);
+    joint(p.ankleX, p.ankleY, 1.28 * s.scale);
+    ctx.fillStyle = "#1a1816";
     ctx.beginPath();
-    ctx.ellipse(leg.footX, leg.footY, 2.1 * s.scale, 1.35 * s.scale, ang, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "rgba(255,176,214,0.7)";
-    ctx.beginPath();
-    ctx.arc(leg.footX - 0.45 * s.scale, leg.footY - 0.4 * s.scale, 0.62 * s.scale, 0, Math.PI * 2);
+    ctx.ellipse(p.footX, p.footY, 1.55 * s.scale, 0.9 * s.scale, p.ang, 0, Math.PI * 2);
     ctx.fill();
   }
 
@@ -1190,171 +1095,130 @@
     var s = spider;
     var i;
     ctx.save();
-    ctx.fillStyle = "rgba(0,0,0,0.5)";
-    ctx.beginPath();
-    ctx.ellipse(s.x + 5, s.y + 14, 42 * s.scale, 18 * s.scale, s.heading, 0, Math.PI * 2);
-    ctx.fill();
+    var pose = bodyPose();
+    var ordered = s.legs.slice().sort(legDepth);
+    var air = clamp((s.bob || 0) / Math.max(1, 2.2 * s.scale), 0, 1);
+    shadowBlob(pose.x + 8, pose.y + 16 + air * 7, 48 * s.scale, 21 * s.scale, s.heading, 0.5 - air * 0.14);
+    shadowBlob(pose.x + 2.4, pose.y + 9, 26 * s.scale, 12 * s.scale, s.heading, 0.58);
+    for (i = 0; i < ordered.length; i++) drawLegShadow(ordered[i]);
+    for (i = 0; i < ordered.length; i++) drawLeg(ordered[i]);
 
     ctx.save();
-    ctx.globalAlpha = 0.2;
-    ctx.fillStyle = PURPLE;
-    ctx.beginPath();
-    ctx.ellipse(s.x, s.y, 26 * s.scale, 16 * s.scale, s.look, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.restore();
-
-    for (i = 0; i < s.legs.length; i++) drawLeg(s.legs[i]);
-
-    ctx.save();
-    ctx.translate(s.x, s.y);
-    ctx.rotate(s.look);
+    ctx.translate(pose.x, pose.y);
+    ctx.rotate(s.heading + s.tilt * 0.62);
 
     ctx.beginPath();
-    ctx.moveTo(-4.5 * s.scale, 0);
-    ctx.bezierCurveTo(-7 * s.scale, -16.5 * s.scale, -22 * s.scale, -21 * s.scale, -35 * s.scale, -12 * s.scale);
-    ctx.bezierCurveTo(-46 * s.scale, -4.5 * s.scale, -48 * s.scale, 6 * s.scale, -37 * s.scale, 13.5 * s.scale);
-    ctx.bezierCurveTo(-24 * s.scale, 22 * s.scale, -8 * s.scale, 17 * s.scale, -4.5 * s.scale, 0);
-    var abd = ctx.createRadialGradient(-26 * s.scale, -8 * s.scale, 2, -22 * s.scale, 1 * s.scale, 26 * s.scale);
-    abd.addColorStop(0, "#6a5a86");
-    abd.addColorStop(0.22, "#3a3150");
-    abd.addColorStop(0.55, "#1a1524");
-    abd.addColorStop(0.82, "#0c0a12");
-    abd.addColorStop(1, "#050408");
+    ctx.moveTo(-3.6 * s.scale, 0);
+    ctx.bezierCurveTo(-6.2 * s.scale, -11.6 * s.scale, -17.4 * s.scale, -15.6 * s.scale, -28.4 * s.scale, -8.6 * s.scale);
+    ctx.bezierCurveTo(-37.2 * s.scale, -2.8 * s.scale, -38.6 * s.scale, 4.6 * s.scale, -29.4 * s.scale, 9.8 * s.scale);
+    ctx.bezierCurveTo(-18.6 * s.scale, 15.2 * s.scale, -6.6 * s.scale, 12.2 * s.scale, -3.6 * s.scale, 0);
+    var abd = ctx.createRadialGradient(-24 * s.scale, -8.2 * s.scale, 1.2, -17 * s.scale, 1.4 * s.scale, 23 * s.scale);
+    abd.addColorStop(0, "#d0c9c0");
+    abd.addColorStop(0.14, "#746d65");
+    abd.addColorStop(0.46, "#2c2824");
+    abd.addColorStop(0.8, "#100e0c");
+    abd.addColorStop(1, "#060505");
     ctx.fillStyle = abd;
     ctx.fill();
-    ctx.strokeStyle = "rgba(232,164,255,0.82)";
-    ctx.lineWidth = 1.35 * s.scale;
-    ctx.stroke();
-    ctx.strokeStyle = "rgba(255,122,184,0.34)";
-    ctx.lineWidth = 0.75 * s.scale;
+    ctx.strokeStyle = "rgba(236,226,214,0.32)";
+    ctx.lineWidth = 0.85 * s.scale;
     ctx.stroke();
 
-    ctx.fillStyle = "rgba(255,255,255,0.38)";
+    ctx.fillStyle = "rgba(255,248,240,0.4)";
     ctx.beginPath();
-    ctx.ellipse(-29 * s.scale, -8.2 * s.scale, 9.2 * s.scale, 3.4 * s.scale, -0.5, 0, Math.PI * 2);
+    ctx.ellipse(-25 * s.scale, -7.1 * s.scale, 7.4 * s.scale, 2.15 * s.scale, -0.48, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = "rgba(255,176,214,0.22)";
+    ctx.fillStyle = "rgba(0,0,0,0.28)";
     ctx.beginPath();
-    ctx.ellipse(-18 * s.scale, 6.4 * s.scale, 7.4 * s.scale, 2.6 * s.scale, 0.3, 0, Math.PI * 2);
+    ctx.ellipse(-16 * s.scale, 7.4 * s.scale, 10 * s.scale, 3.2 * s.scale, 0.18, 0, Math.PI * 2);
     ctx.fill();
-
-    ctx.strokeStyle = "rgba(255,79,163,0.62)";
-    ctx.lineWidth = 1.2 * s.scale;
-    ctx.beginPath();
-    ctx.moveTo(-33 * s.scale, -1.6 * s.scale);
-    ctx.quadraticCurveTo(-22 * s.scale, 6 * s.scale, -12 * s.scale, -0.4 * s.scale);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(-31 * s.scale, 4.2 * s.scale);
-    ctx.quadraticCurveTo(-20 * s.scale, 9 * s.scale, -11 * s.scale, 3.2 * s.scale);
-    ctx.stroke();
-    ctx.fillStyle = "rgba(255,79,163,0.28)";
-    ctx.beginPath();
-    ctx.moveTo(-27 * s.scale, -1.1 * s.scale);
-    ctx.lineTo(-20.5 * s.scale, 3.6 * s.scale);
-    ctx.lineTo(-14 * s.scale, -0.5 * s.scale);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#1a1422";
-    ctx.beginPath();
-    ctx.ellipse(-44 * s.scale, 1.2 * s.scale, 2.4 * s.scale, 1.5 * s.scale, 0.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.ellipse(4.6 * s.scale, 0, 13.2 * s.scale, 10.1 * s.scale, 0, 0, Math.PI * 2);
-    var head = ctx.createRadialGradient(8.4 * s.scale, -3.8 * s.scale, 1, 4.2 * s.scale, 0, 15 * s.scale);
-    head.addColorStop(0, "#6e6288");
-    head.addColorStop(0.38, "#2c243c");
-    head.addColorStop(0.72, "#14101c");
-    head.addColorStop(1, "#08070c");
-    ctx.fillStyle = head;
-    ctx.fill();
-    ctx.strokeStyle = "rgba(240,186,255,0.78)";
-    ctx.lineWidth = 1.2 * s.scale;
-    ctx.stroke();
-    ctx.fillStyle = "rgba(255,255,255,0.22)";
-    ctx.beginPath();
-    ctx.ellipse(6.8 * s.scale, -4 * s.scale, 4.6 * s.scale, 2 * s.scale, -0.3, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = "rgba(20,14,28,0.55)";
+    ctx.strokeStyle = "rgba(255,255,255,0.08)";
     ctx.lineWidth = 0.8 * s.scale;
     ctx.beginPath();
-    ctx.moveTo(1.2 * s.scale, -6.4 * s.scale);
-    ctx.quadraticCurveTo(5.4 * s.scale, 0, 1.2 * s.scale, 6.4 * s.scale);
+    ctx.moveTo(-28 * s.scale, -1.2 * s.scale);
+    ctx.quadraticCurveTo(-18 * s.scale, 4.4 * s.scale, -9 * s.scale, -0.2 * s.scale);
     ctx.stroke();
-
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    taper(9.2 * s.scale, -6.6 * s.scale, 16.4 * s.scale, -10.4 * s.scale, 1.7 * s.scale, 1.25 * s.scale, "rgba(232,164,255,0.55)");
-    taper(16.4 * s.scale, -10.4 * s.scale, 20.2 * s.scale, -5.4 * s.scale, 1.25 * s.scale, 0.85 * s.scale, "rgba(255,142,196,0.5)");
-    taper(9.2 * s.scale, 6.6 * s.scale, 16.4 * s.scale, 10.4 * s.scale, 1.7 * s.scale, 1.25 * s.scale, "rgba(232,164,255,0.55)");
-    taper(16.4 * s.scale, 10.4 * s.scale, 20.2 * s.scale, 5.4 * s.scale, 1.25 * s.scale, 0.85 * s.scale, "rgba(255,142,196,0.5)");
-    joint(16.4 * s.scale, -10.4 * s.scale, 1.35 * s.scale);
-    joint(16.4 * s.scale, 10.4 * s.scale, 1.35 * s.scale);
-    ctx.fillStyle = "#3a2c4c";
+    ctx.fillStyle = "#12100e";
     ctx.beginPath();
-    ctx.arc(20.2 * s.scale, -5.4 * s.scale, 1.45 * s.scale, 0, Math.PI * 2);
-    ctx.arc(20.2 * s.scale, 5.4 * s.scale, 1.45 * s.scale, 0, Math.PI * 2);
+    ctx.ellipse(-36.5 * s.scale, 1 * s.scale, 1.8 * s.scale, 1.15 * s.scale, 0.15, 0, Math.PI * 2);
     ctx.fill();
 
-    var eyes = [[10.4, -2.5], [10.4, 2.5], [8.2, -4.7], [8.2, 4.7], [12.1, -1.2], [12.1, 1.2], [6.9, -2.8], [6.9, 2.8]];
+    ctx.beginPath();
+    ctx.ellipse(3.8 * s.scale, 0, 11.4 * s.scale, 8.6 * s.scale, 0, 0, Math.PI * 2);
+    var head = ctx.createRadialGradient(6.4 * s.scale, -3.8 * s.scale, 0.6, 3.2 * s.scale, 0.2 * s.scale, 13.4 * s.scale);
+    head.addColorStop(0, "#ccc5bc");
+    head.addColorStop(0.22, "#635c54");
+    head.addColorStop(0.62, "#1c1916");
+    head.addColorStop(1, "#060505");
+    ctx.fillStyle = head;
+    ctx.fill();
+    ctx.strokeStyle = "rgba(236,226,214,0.3)";
+    ctx.lineWidth = 0.8 * s.scale;
+    ctx.stroke();
+    ctx.fillStyle = "rgba(255,248,240,0.38)";
+    ctx.beginPath();
+    ctx.ellipse(5.2 * s.scale, -3.6 * s.scale, 3.6 * s.scale, 1.3 * s.scale, -0.32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = "rgba(0,0,0,0.35)";
+    ctx.lineWidth = 0.7 * s.scale;
+    ctx.beginPath();
+    ctx.moveTo(0.8 * s.scale, -5.2 * s.scale);
+    ctx.quadraticCurveTo(4.4 * s.scale, 0, 0.8 * s.scale, 5.2 * s.scale);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.rotate(angDiff(s.heading, s.look) * 0.72);
+    taper(8.1 * s.scale, -5.5 * s.scale, 14.2 * s.scale, -8.6 * s.scale, 1.25 * s.scale, 0.9 * s.scale);
+    taper(14.2 * s.scale, -8.6 * s.scale, 17.4 * s.scale, -4.4 * s.scale, 0.9 * s.scale, 0.55 * s.scale);
+    taper(8.1 * s.scale, 5.5 * s.scale, 14.2 * s.scale, 8.6 * s.scale, 1.25 * s.scale, 0.9 * s.scale);
+    taper(14.2 * s.scale, 8.6 * s.scale, 17.4 * s.scale, 4.4 * s.scale, 0.9 * s.scale, 0.55 * s.scale);
+    joint(14.2 * s.scale, -8.6 * s.scale, 1.05 * s.scale);
+    joint(14.2 * s.scale, 8.6 * s.scale, 1.05 * s.scale);
+
+    var eyes = [[9.1, -1.7], [9.1, 1.7], [7.6, -3.3], [7.6, 3.3], [10.3, -0.7], [10.3, 0.7], [6.6, -1.8], [6.6, 1.8]];
     for (i = 0; i < eyes.length; i++) {
-      ctx.fillStyle = "rgba(255,122,184,0.4)";
+      var er = (i < 2 ? 1.05 : 0.62) * s.scale;
+      ctx.fillStyle = "#0a0908";
       ctx.beginPath();
-      ctx.arc(eyes[i][0] * s.scale, eyes[i][1] * s.scale, (i < 2 ? 2.55 : 1.7) * s.scale, 0, Math.PI * 2);
+      ctx.arc(eyes[i][0] * s.scale, eyes[i][1] * s.scale, er, 0, Math.PI * 2);
       ctx.fill();
-      ctx.fillStyle = i < 2 ? "#ffe0f2" : "#ff9acc";
+      ctx.fillStyle = "rgba(255,236,246,0.78)";
       ctx.beginPath();
-      ctx.arc(eyes[i][0] * s.scale, eyes[i][1] * s.scale, (i < 2 ? 1.25 : 0.8) * s.scale, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = "#140c1a";
-      ctx.beginPath();
-      ctx.arc(eyes[i][0] * s.scale + 0.2 * s.scale, eyes[i][1] * s.scale, (i < 2 ? 0.46 : 0.3) * s.scale, 0, Math.PI * 2);
+      ctx.arc(eyes[i][0] * s.scale - er * 0.22, eyes[i][1] * s.scale - er * 0.24, er * 0.28, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    ctx.fillStyle = "#241c30";
+    ctx.fillStyle = "#1c1917";
     ctx.beginPath();
-    ctx.moveTo(13.6 * s.scale, -2.5 * s.scale);
-    ctx.quadraticCurveTo(18.4 * s.scale, -1.8 * s.scale, 20.4 * s.scale, -0.2 * s.scale);
-    ctx.lineTo(13.8 * s.scale, 0.2 * s.scale);
+    ctx.moveTo(11.6 * s.scale, -1.8 * s.scale);
+    ctx.quadraticCurveTo(15.4 * s.scale, -1.2 * s.scale, 16.8 * s.scale, -0.15 * s.scale);
+    ctx.lineTo(11.8 * s.scale, 0.15 * s.scale);
     ctx.closePath();
     ctx.fill();
     ctx.beginPath();
-    ctx.moveTo(13.6 * s.scale, 2.5 * s.scale);
-    ctx.quadraticCurveTo(18.4 * s.scale, 1.8 * s.scale, 20.4 * s.scale, 0.2 * s.scale);
-    ctx.lineTo(13.8 * s.scale, -0.2 * s.scale);
+    ctx.moveTo(11.6 * s.scale, 1.8 * s.scale);
+    ctx.quadraticCurveTo(15.4 * s.scale, 1.2 * s.scale, 16.8 * s.scale, 0.15 * s.scale);
+    ctx.lineTo(11.8 * s.scale, -0.15 * s.scale);
     ctx.closePath();
     ctx.fill();
-    ctx.strokeStyle = "rgba(255,186,220,0.78)";
-    ctx.lineWidth = 0.75 * s.scale;
-    ctx.stroke();
-    ctx.fillStyle = "rgba(255,122,184,0.55)";
-    ctx.beginPath();
-    ctx.arc(19.6 * s.scale, -0.15 * s.scale, 0.7 * s.scale, 0, Math.PI * 2);
-    ctx.arc(19.6 * s.scale, 0.15 * s.scale, 0.7 * s.scale, 0, Math.PI * 2);
-    ctx.fill();
+    ctx.restore();
     ctx.restore();
 
     if (s.silk > 0.02 && s.target) {
       var tx = lerp(s.mouthX, s.target.cx, s.silk);
       var ty = lerp(s.mouthY, s.target.cy, s.silk);
-      ctx.strokeStyle = PINK;
-      ctx.lineWidth = 2.4 * s.scale;
+      ctx.strokeStyle = "rgba(255,122,184,0.92)";
+      ctx.lineWidth = 1.7 * s.scale;
       ctx.shadowColor = PURPLE;
-      ctx.shadowBlur = 18;
+      ctx.shadowBlur = 12;
       ctx.beginPath();
       ctx.moveTo(s.mouthX, s.mouthY);
-      ctx.quadraticCurveTo((s.mouthX + tx) / 2, (s.mouthY + ty) / 2 - 12, tx, ty);
+      ctx.quadraticCurveTo((s.mouthX + tx) / 2, (s.mouthY + ty) / 2 - 10, tx, ty);
       ctx.stroke();
       ctx.shadowBlur = 0;
-      ctx.strokeStyle = "rgba(255,255,255,0.78)";
-      ctx.lineWidth = 0.9;
+      ctx.strokeStyle = "rgba(255,255,255,0.7)";
+      ctx.lineWidth = 0.7;
       ctx.stroke();
-      ctx.fillStyle = "rgba(255,122,184,0.9)";
-      ctx.beginPath();
-      ctx.arc(tx, ty, 3.6 * s.scale, 0, Math.PI * 2);
-      ctx.fill();
     }
     ctx.restore();
   }
@@ -1370,32 +1234,30 @@
       ctx.globalAlpha = clamp(alpha, 0, 1);
       ctx.translate(c.x, c.y);
       ctx.rotate(c.rot);
-      ctx.shadowColor = "rgba(177,76,255,0.7)";
-      ctx.shadowBlur = 18;
+      ctx.shadowColor = "rgba(177,76,255,0.55)";
+      ctx.shadowBlur = 14;
       roundRect(ctx, -w / 2, -h / 2, w, h, 9);
-      ctx.fillStyle = "#16121f";
+      ctx.fillStyle = "#120f18";
       ctx.fill();
       ctx.shadowBlur = 0;
       ctx.save();
       roundRect(ctx, -w / 2 + 4, -h / 2 + 4, w - 8, h - 22, 6);
       ctx.clip();
-      var spec = STREAMS[c.spec] || STREAMS[0];
-      var gx = -w / 2 + 4;
-      var gy = -h / 2 + 4;
-      var gw = w - 8;
-      var gh = (h - 26) * 0.62;
-      paintScene(ctx, spec, gx, gy, gw, gh);
-      facecam(ctx, gx, gy + gh, gw, (h - 26) * 0.38, "#e2b08a", "#3a2a55");
+      cropPortrait(ctx, images[c.spec], -w / 2 + 4, -h / 2 + 4, w - 8, h - 26);
       ctx.restore();
-      ctx.strokeStyle = "#ff7ac0";
-      ctx.lineWidth = 1.7;
+      ctx.strokeStyle = "rgba(255,122,192,0.9)";
+      ctx.lineWidth = 1.5;
       roundRect(ctx, -w / 2, -h / 2, w, h, 9);
       ctx.stroke();
+      ctx.fillStyle = "rgba(8,7,12,0.55)";
+      ctx.beginPath();
+      ctx.arc(0, -4, 11, 0, Math.PI * 2);
+      ctx.fill();
       ctx.fillStyle = "#fff";
       ctx.beginPath();
-      ctx.moveTo(-4, -2);
-      ctx.lineTo(-4, 8);
-      ctx.lineTo(6, 3);
+      ctx.moveTo(-3.5, -8);
+      ctx.lineTo(-3.5, 1);
+      ctx.lineTo(5.5, -3.5);
       ctx.closePath();
       ctx.fill();
       ctx.fillStyle = "rgba(8,7,12,0.8)";
@@ -1413,7 +1275,7 @@
       var p = particles[i];
       ctx.globalAlpha = 1 - p.life / p.max;
       ctx.fillStyle = p.hue;
-      ctx.fillRect(p.x, p.y, 2.4, 2.4);
+      ctx.fillRect(p.x, p.y, 2.2, 2.2);
     }
     for (var j = 0; j < shards.length; j++) {
       var sh = shards[j];
@@ -1421,8 +1283,10 @@
       ctx.globalAlpha = 1 - sh.life / sh.max;
       ctx.translate(sh.x, sh.y);
       ctx.rotate(sh.rot);
-      ctx.fillStyle = "rgba(255,122,184,0.7)";
-      ctx.fillRect(-sh.w / 2, -sh.h / 2, sh.w, sh.h);
+      ctx.beginPath();
+      ctx.rect(-sh.w / 2, -sh.h / 2, sh.w, sh.h);
+      ctx.clip();
+      cropPortrait(ctx, images[sh.spec], -sh.w / 2, -sh.h / 2, sh.w, sh.h);
       ctx.restore();
     }
     ctx.globalAlpha = 1;
@@ -1432,8 +1296,8 @@
     for (var c = 0; c < cols.length; c++) cols[c].y += cols[c].speed * dt;
     for (var i = 0; i < cards.length; i++) {
       var card = cards[i];
-      if (card.flash > 0) card.flash = Math.max(0, card.flash - dt * 2.4);
-      if (card.eaten > 0 && card.eaten < 1) card.eaten = Math.min(1, card.eaten + dt * 1.65);
+      if (card.flash > 0) card.flash = Math.max(0, card.flash - dt * 2.2);
+      if (card.eaten > 0 && card.eaten < 1) card.eaten = Math.min(1, card.eaten + dt * 1.45);
       if (card.eaten >= 1) {
         var p = cardPos(card);
         if (p.y > cssH + 40 || p.y + p.h < -40) {
@@ -1450,15 +1314,15 @@
       c.life += dt;
       c.x += c.vx * dt;
       c.y += c.vy * dt;
-      c.vy -= 8 * dt;
+      c.vy -= 3 * dt;
       if (c.life >= c.max) clips.splice(i, 1);
     }
     for (var j = particles.length - 1; j >= 0; j--) {
       var p = particles[j];
       p.life += dt;
       var t = clamp(p.life / p.max, 0, 1);
-      p.x = lerp(p.x, p.tx, 0.12 + t * 0.2);
-      p.y = lerp(p.y, p.ty, 0.12 + t * 0.2);
+      p.x = lerp(p.x, p.tx, 0.1 + t * 0.16);
+      p.y = lerp(p.y, p.ty, 0.1 + t * 0.16);
       if (p.life >= p.max) particles.splice(j, 1);
     }
     for (var k = shards.length - 1; k >= 0; k--) {
@@ -1466,12 +1330,13 @@
       sh.life += dt;
       sh.x += sh.vx * dt;
       sh.y += sh.vy * dt;
-      sh.rot += dt * 6;
+      sh.rot += dt * 4;
       if (sh.life >= sh.max) shards.splice(k, 1);
     }
   }
 
   function paint() {
+    if (!spider) return;
     drawGrid();
     drawParticles();
     drawSpider();
@@ -1505,8 +1370,8 @@
     clips = [];
     particles = [];
     shards = [];
-    huntWait = 0.45;
-    updateLegs();
+    huntWait = 1.15;
+    updateLegs(0);
     paint();
   }
 
@@ -1549,6 +1414,8 @@
     resizeTimer = window.setTimeout(resize, 120);
   });
 
+  loadImages();
   resize();
   if (!reduce) start();
+  window.__clipSpider = function () { return spider; };
 })();

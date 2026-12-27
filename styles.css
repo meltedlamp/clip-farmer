@@ -3359,7 +3359,7 @@ h2 {
   z-index: 1;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(11, 10, 16, 0.88) 0%, rgba(11, 10, 16, 0.58) 38%, rgba(11, 10, 16, 0.16) 68%, rgba(11, 10, 16, 0.28) 100%),
+    linear-gradient(90deg, rgba(11, 10, 16, 0.74) 0%, rgba(11, 10, 16, 0.46) 38%, rgba(11, 10, 16, 0.14) 68%, rgba(11, 10, 16, 0.26) 100%),
     linear-gradient(180deg, rgba(11, 10, 16, 0.22) 0%, rgba(11, 10, 16, 0.08) 38%, rgba(11, 10, 16, 0.62) 100%);
 }
 .hero.has-backscreen .wrap,
