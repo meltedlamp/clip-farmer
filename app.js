@@ -557,6 +557,38 @@
     copyCaption.type = "button";
     copyCaption.textContent = "Copy caption";
     copyCaption.addEventListener("click", function () { copyText(record.description, copyCaption, "Copy caption"); });
+    var copyPack = window.ClipCraft ? window.ClipCraft.platformCopy(record) : null;
+    var copyShorts = document.createElement("button");
+    copyShorts.type = "button";
+    copyShorts.textContent = "Copy Shorts";
+    copyShorts.addEventListener("click", function () { copyText((copyPack && copyPack.shorts) || record.title, copyShorts, "Copy Shorts"); });
+    var copyReels = document.createElement("button");
+    copyReels.type = "button";
+    copyReels.textContent = "Copy Reels";
+    copyReels.addEventListener("click", function () { copyText((copyPack && copyPack.reels) || record.description, copyReels, "Copy Reels"); });
+    var copyTiktok = document.createElement("button");
+    copyTiktok.type = "button";
+    copyTiktok.textContent = "Copy TikTok";
+    copyTiktok.addEventListener("click", function () { copyText((copyPack && copyPack.tiktok) || record.hook || record.title, copyTiktok, "Copy TikTok"); });
+    var safeBtn = document.createElement("button");
+    safeBtn.type = "button";
+    safeBtn.textContent = "Safe zone";
+    safeBtn.setAttribute("aria-pressed", "false");
+    safeBtn.addEventListener("click", function () {
+      var on = overlay.hidden;
+      overlay.hidden = !on;
+      overlay.dataset.zone = "all";
+      safeBtn.setAttribute("aria-pressed", String(on));
+      safeBtn.textContent = on ? "Hide safe zone" : "Safe zone";
+    });
+    var up = document.createElement("button");
+    up.type = "button";
+    up.textContent = "Helpful";
+    up.addEventListener("click", function () { rateClipFeedback(record, "up", up); });
+    var down = document.createElement("button");
+    down.type = "button";
+    down.textContent = "Not this";
+    down.addEventListener("click", function () { rateClipFeedback(record, "down", down); });
     var editButton = document.createElement("button");
     editButton.type = "button";
     editButton.className = "edit-toggle";
@@ -575,8 +607,33 @@
     del.className = "danger";
     del.textContent = "Delete";
     del.addEventListener("click", function () { deleteClip(record.id); });
-    actions.append(share, download, editButton, copyTitle, copyCaption, again, del);
-    card.append(video, title);
+    actions.append(share, download, editButton, copyTitle, copyCaption, copyShorts, copyReels, copyTiktok, safeBtn, up, down, again, del);
+    var preview = document.createElement("div");
+    preview.className = "clip-preview";
+    preview.appendChild(video);
+    var overlay = document.createElement("div");
+    overlay.className = "safe-overlay";
+    overlay.hidden = true;
+    overlay.setAttribute("aria-hidden", "true");
+    preview.appendChild(overlay);
+    card.append(preview, title);
+    if (record.why) {
+      var why = document.createElement("p");
+      why.className = "clip-why";
+      why.textContent = record.why;
+      card.appendChild(why);
+    }
+    if (record.scores) {
+      var scores = document.createElement("div");
+      scores.className = "score-row";
+      [["Hook", record.scores.hook], ["Pacing", record.scores.pacing], ["Value", record.scores.value], ["Share", record.scores.share]].forEach(function (item) {
+        if (typeof item[1] !== "number") return;
+        var chip = document.createElement("span");
+        chip.textContent = item[0] + " " + item[1];
+        scores.appendChild(chip);
+      });
+      card.appendChild(scores);
+    }
     if (record.editedAt && Date.now() - Date.parse(record.editedAt) < 15000) {
       var badge = document.createElement("p");
       badge.className = "updated-badge";
@@ -588,6 +645,41 @@
     if (rated) card.appendChild(rated);
     card.append(actions);
     return card;
+  }
+
+  function memoryState() {
+    return window.ClipMemory ? window.ClipMemory.loadMemory() : { prefs: {}, facts: [], rules: [] };
+  }
+
+  function rememberText(text, source) {
+    if (!window.ClipMemory) return;
+    window.ClipMemory.saveMemory(window.ClipMemory.learnFromText(window.ClipMemory.loadMemory(), text, source));
+  }
+
+  function rateClipFeedback(record, vote, button) {
+    if (!window.ClipMemory) return;
+    var next = window.ClipMemory.learnFromClip(window.ClipMemory.loadMemory(), {
+      title: record.title,
+      layout: record.layout,
+      captionStyle: record.captionStyle,
+      duration: record.duration,
+      feedback: vote
+    }, "thumbs");
+    window.ClipMemory.saveMemory(next);
+    record.feedback = vote;
+    put("clips", record);
+    button.textContent = vote === "up" ? "Saved" : "Noted";
+    syncMemory();
+  }
+
+  function syncMemory() {
+    if (!window.ClipMemory) return;
+    var memory = window.ClipMemory.loadMemory();
+    fetch("/api/ai", {
+      method: "POST",
+      headers: apiHeaders("chat"),
+      body: JSON.stringify(Object.assign({ task: "memory", memory: memory }, logMeta()))
+    }).catch(function () {});
   }
 
   function copyText(value, button, label) {
@@ -644,6 +736,25 @@
       return;
     }
     records.forEach(function (record) { host.appendChild(clipCard(record)); });
+    if (records.length > 1 && window.ClipCraft) {
+      var zip = document.createElement("button");
+      zip.type = "button";
+      zip.className = "download";
+      zip.textContent = "Download all as ZIP";
+      zip.addEventListener("click", async function () {
+        var files = [];
+        for (var i = 0; i < records.length; i += 1) {
+          var buf = await records[i].blob.arrayBuffer();
+          files.push({ name: fileName(records[i].title), data: new Uint8Array(buf) });
+        }
+        var blob = new Blob([window.ClipCraft.zipStore(files)], { type: "application/zip" });
+        var link = document.createElement("a");
+        link.href = URL.createObjectURL(blob);
+        link.download = "clip-farmer-clips.zip";
+        link.click();
+      });
+      host.appendChild(zip);
+    }
   }
 
   async function paintStats() {
@@ -664,20 +775,60 @@
   }
 
   function paintLearned() {
-    var learned = {};
-    try { learned = JSON.parse(localStorage.getItem("cf-learned") || "{}"); } catch (error) { learned = {}; }
     var host = document.getElementById("learned");
     host.replaceChildren();
     var intro = document.createElement("p");
-    intro.textContent = "This browser version keeps the video, the transcript, and the finished clips on this device. Nothing is uploaded, and the speech model stays in this browser after the first download.";
+    intro.textContent = "Clip Farmer keeps a private style profile in this browser. It learns from chat, clip edits, and Helpful / Not this. You can forget any item.";
     host.appendChild(intro);
-    var detail = document.createElement("p");
-    if (learned.keywords && learned.keywords.length) {
-      detail.textContent = "Last clip leaned on these words: " + learned.keywords.join(", ") + ".";
-    } else {
-      detail.textContent = "Make a clip and the words that carried the moment will show up here.";
+    var memory = memoryState();
+    var prefs = memory.prefs || {};
+    var prefLine = document.createElement("p");
+    prefLine.textContent = "Current defaults: " + [
+      prefs.clipLength ? prefs.clipLength + " clips" : "clip length not set",
+      prefs.layout ? prefs.layout + " layout" : "layout not set",
+      prefs.captionStyle ? prefs.captionStyle + " captions" : "neon captions",
+      prefs.tone ? prefs.tone + " tone" : "tone not set"
+    ].join(" · ");
+    host.appendChild(prefLine);
+    var list = document.createElement("div");
+    list.className = "memory-list";
+    var items = (memory.facts || []).concat(memory.rules || []);
+    if (!items.length) {
+      var emptyMem = document.createElement("p");
+      emptyMem.textContent = "Nothing saved yet. Chat about your game or niche, edit a clip, or rate a reply.";
+      host.appendChild(emptyMem);
     }
-    host.appendChild(detail);
+    items.forEach(function (item) {
+      var row = document.createElement("div");
+      row.className = "memory-item";
+      var text = document.createElement("span");
+      text.textContent = (item.kind ? item.kind + ": " : "") + item.text;
+      var forget = document.createElement("button");
+      forget.type = "button";
+      forget.textContent = "Forget";
+      forget.addEventListener("click", function () {
+        if (!window.ClipMemory) return;
+        window.ClipMemory.saveMemory(window.ClipMemory.forgetItem(window.ClipMemory.loadMemory(), item.id));
+        paintLearned();
+        syncMemory();
+      });
+      row.append(text, forget);
+      list.appendChild(row);
+    });
+    host.appendChild(list);
+    if (items.length) {
+      var clear = document.createElement("button");
+      clear.type = "button";
+      clear.className = "text-link";
+      clear.textContent = "Forget everything";
+      clear.addEventListener("click", function () {
+        if (!window.ClipMemory) return;
+        window.ClipMemory.saveMemory(window.ClipMemory.clearMemory());
+        paintLearned();
+        syncMemory();
+      });
+      host.appendChild(clear);
+    }
   }
 
   function paintSettings() {
@@ -1057,6 +1208,20 @@
           note.dataset.id = message.id;
           note.textContent = message.text;
           block.appendChild(note);
+          if (!message.typing && message.text) {
+            var react = document.createElement("div");
+            react.className = "reply-react";
+            var good = document.createElement("button");
+            good.type = "button";
+            good.textContent = "Helpful";
+            good.addEventListener("click", function () { rememberText("liked that reply", "thumbs"); good.textContent = "Saved"; });
+            var bad = document.createElement("button");
+            bad.type = "button";
+            bad.textContent = "Not this";
+            bad.addEventListener("click", function () { rememberText("that reply missed, be more direct", "thumbs"); bad.textContent = "Noted"; });
+            react.append(good, bad);
+            block.appendChild(react);
+          }
         }
       }
       fragment.appendChild(block);
@@ -1126,7 +1291,7 @@
     var clipEnd = record.start + record.duration;
     var maxEnd = src && src.duration ? src.duration : clipEnd;
     var baseWords = src && src.words ? src.words : (record.words || []);
-    var state = { start: record.start, end: clipEnd, layout: record.layout || "fit", dirty: false };
+    var state = { start: record.start, end: clipEnd, layout: record.layout || "fit", captionStyle: record.captionStyle || (memoryState().prefs && memoryState().prefs.captionStyle) || "neon", corner: record.corner || "br", dirty: false };
     var panel = el("div", "editor");
     panel.appendChild(el("h4", "", "Quick fixes"));
 
@@ -1148,6 +1313,10 @@
         var next = Math.round((state[key] + delta) * 10) / 10;
         if (key === "start") next = Math.max(0, Math.min(next, state.end - 1));
         else next = Math.min(maxEnd, Math.max(next, state.start + 1));
+        if (window.ClipCraft && baseWords.length) {
+          var snapped = window.ClipCraft.snapToWords({ start: key === "start" ? next : state.start, end: key === "end" ? next : state.end }, baseWords, maxEnd, { minLen: 1, maxLen: 58 });
+          next = key === "start" ? snapped.start : snapped.end;
+        }
         state[key] = next;
         paint();
         refreshCaptions();
@@ -1199,7 +1368,7 @@
     layoutRow.setAttribute("role", "group");
     layoutRow.setAttribute("aria-label", "Layout");
     layoutRow.appendChild(el("span", "trim-label", "Layout"));
-    [["fit", "Fit (blurred edges)"], ["fill", typeof record.frameX === "number" ? "Fill (follows the main person)" : "Fill (crop to 9:16)"]].forEach(function (opt) {
+    [["fit", "Fit (blurred edges)"], ["fill", typeof record.frameX === "number" ? "Fill (follows the main person)" : "Fill (crop to 9:16)"], ["split", "Split (game + facecam)"]].forEach(function (opt) {
       var b = el("button", "", opt[1]);
       b.type = "button";
       b.setAttribute("aria-pressed", String(state.layout === opt[0]));
@@ -1211,6 +1380,41 @@
       layoutRow.appendChild(b);
     });
     panel.appendChild(layoutRow);
+
+    var cornerRow = el("div", "layout-row");
+    cornerRow.setAttribute("role", "group");
+    cornerRow.setAttribute("aria-label", "Facecam corner");
+    cornerRow.appendChild(el("span", "trim-label", "Cam"));
+    [["tl", "Top left"], ["tr", "Top right"], ["bl", "Bottom left"], ["br", "Bottom right"]].forEach(function (opt) {
+      var b = el("button", "", opt[1]);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(state.corner === opt[0]));
+      b.addEventListener("click", function () {
+        state.corner = opt[0];
+        state.layout = "split";
+        cornerRow.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+        b.setAttribute("aria-pressed", "true");
+      });
+      cornerRow.appendChild(b);
+    });
+    panel.appendChild(cornerRow);
+
+    var capRow = el("div", "layout-row");
+    capRow.setAttribute("role", "group");
+    capRow.setAttribute("aria-label", "Caption style");
+    capRow.appendChild(el("span", "trim-label", "Captions"));
+    [["clean", "Clean"], ["hype", "Hype"], ["hormozi", "Hormozi"], ["neon", "Neon"]].forEach(function (opt) {
+      var b = el("button", "", opt[1]);
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(state.captionStyle === opt[0]));
+      b.addEventListener("click", function () {
+        state.captionStyle = opt[0];
+        capRow.querySelectorAll("button").forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+        b.setAttribute("aria-pressed", "true");
+      });
+      capRow.appendChild(b);
+    });
+    panel.appendChild(capRow);
 
     var status = el("p", "editor-status");
     status.setAttribute("aria-live", "polite");
@@ -1224,7 +1428,9 @@
         end: state.end,
         words: words,
         hook: hookInput.value,
-        layout: state.layout
+        layout: state.layout,
+        captionStyle: state.captionStyle,
+        corner: state.corner
       }, status, panel);
     });
     panel.append(go, status);
@@ -1293,7 +1499,9 @@
       words: params.words,
       hook: params.hook,
       layout: params.layout,
-      frameX: params.layout === "fill" && typeof record.frameX === "number" ? record.frameX : undefined
+      frameX: params.layout === "fill" && typeof record.frameX === "number" ? record.frameX : undefined,
+      captionStyle: params.captionStyle,
+      corner: params.corner
     };
     var transfer = [];
     if (needBuffer) {
@@ -1315,7 +1523,10 @@
     record.duration = clip.duration;
     record.hook = clip.hook;
     record.layout = clip.layout || current.params.layout;
+    record.captionStyle = clip.captionStyle || current.params.captionStyle;
+    record.corner = clip.corner || current.params.corner;
     if (clip.layout === "fill") record.frameX = typeof clip.frameX === "number" ? clip.frameX : null;
+    if (window.ClipMemory) window.ClipMemory.saveMemory(window.ClipMemory.learnFromClip(window.ClipMemory.loadMemory(), record, "edit"));
     if (record.rating && record.rating.state === "done") record.rating.stale = true;
     record.words = current.params.words;
     record.editedAt = new Date().toISOString();
@@ -1402,17 +1613,20 @@
       return "Guests get " + LIMITS.GUEST_CLIPS_PER_DAY + " free clips a day and a free account gets " + LIMITS.SIGNED_IN_CLIPS_PER_DAY + ". They refill every day. Trims, caption fixes and re-exports are always free, and there's no watermark. You have " + left + " left today.";
     }
     if (/watermark/.test(t)) return "There's no watermark on clips you make here.";
-    if (/\b(caption|captions|subtitle|subtitles|trim|cut|edit|hook|layout)\b/.test(t)) {
-      return "After a clip is made, press Edit under it. Move the start or end, fix caption words, change the hook, switch between Fit and Fill, then press Re-export. It's free and stays on your device.";
+    if (/\b(how (?:do|can) i|where (?:do|can) i).{0,40}\b(caption|captions|trim|edit|hook|layout)\b/.test(t) || /\b(caption|captions|subtitle|subtitles|trim|layout)\b/.test(t) && /\b(edit|change|fix|re-export)\b/.test(t)) {
+      return "After a clip is made, press Edit under it. Move the start or end, fix caption words, change the hook, caption style, or layout, then press Re-export. It's free and stays on your device.";
+    }
+    if (/\b(hook idea|title idea|brainstorm|stream idea)\b/.test(t)) {
+      return "A strong hook is a short promise in the first second, like a question or a surprise. Tell me the game or moment and I can sketch a few options. Drop a video when you want the clip itself.";
     }
     if (/\b(phone|mobile|iphone|android|ipad)\b/.test(t)) {
       return window.CFPhone ? window.CFPhone.phoneChatReply() : "It works on phones. Videos under 5 minutes are quickest on a phone, and keep this tab open while it works.";
     }
     if (/what can you do|\bhelp\b|how does|how do|what is this|what are you/.test(t)) {
-      return "Here in your browser I find the best 15 to 45 second moments in a video, turn them into vertical 9:16 Shorts, and add word-by-word captions and a hook. You can trim, fix captions or switch layout, then download. No signup and no watermark. Attach a video and say \u201cmake 3 clips\u201d, or press Try a sample.";
+      return "I can chat about clips, hooks, and growth, then turn a video into vertical Shorts with captions. Drop a file or paste a YouTube or Twitch link. You can trim, restyle captions, switch layout, and download. No signup and no watermark.";
     }
     if (/^(hi|hey|hello|yo|sup|hola|namaste)\b/.test(t)) {
-      return "Hey! Drop a video or press Try a sample and I'll turn the best moment into a captioned Short. It takes about a minute.";
+      return "Hey. We can talk through a clip idea, or you can drop a video and I'll cut the best moments.";
     }
     if (/\b(thanks|thank you|thx|ty)\b/.test(t)) return "Anytime! Make another whenever you like.";
     if (/\b(generate|from scratch|ai video|make (me )?a (clip|short|video))\b/.test(t)) return "Switch to \u201cGenerate a clip\u201d above the message box and type an idea, like \u201ca funny short about cats hating Mondays\u201d. I\u2019ll write the script, paint the scenes, add a voice and captions.";
@@ -1496,7 +1710,7 @@
 
   function ensureWorker() {
     if (worker) return worker;
-    worker = new Worker("app-worker.js?v=12", { type: "module" });
+    worker = new Worker("app-worker.js?v=14", { type: "module" });
     workerSource = null;
     worker.onmessage = onWorker;
     worker.onerror = function () {
@@ -1557,6 +1771,10 @@
           duration: made.duration,
           layout: made.layout || "fit",
           frameX: typeof made.frameX === "number" ? made.frameX : null,
+          captionStyle: made.captionStyle || "neon",
+          corner: made.corner || null,
+          scores: made.scores || null,
+          why: made.why || "",
           events: made.events || [],
           ai: made.ai || {},
           sourceId: current.sourceId,
@@ -1862,6 +2080,14 @@
     if (clip.thumbnail_url && sameOriginUrl(clip.thumbnail_url)) video.poster = clip.thumbnail_url;
     card.appendChild(video);
     card.appendChild(el("h3", "", clip.title || ("Clip " + (clip.index || ""))));
+    if (clip.why) card.appendChild(el("p", "clip-why", clip.why));
+    if (clip.scores) {
+      var cloudScores = el("div", "score-row");
+      [["Hook", clip.scores.hook], ["Pacing", clip.scores.pacing], ["Value", clip.scores.value], ["Share", clip.scores.share]].forEach(function (item) {
+        if (typeof item[1] === "number") cloudScores.appendChild(el("span", "", item[0] + " " + item[1]));
+      });
+      card.appendChild(cloudScores);
+    }
     var credit = el("p", "");
     var who = (message.video && message.video.channel) || "the original creator";
     credit.appendChild(document.createTextNode("Credit: " + who));
@@ -1894,6 +2120,15 @@
       download.href = clip.url;
       download.setAttribute("download", "clipfarmer-" + (clip.file || "clip.mp4"));
       actions.append(share, download);
+    }
+    if (window.ClipCraft) {
+      var pack = window.ClipCraft.platformCopy(clip);
+      [["Copy Shorts", pack.shorts], ["Copy Reels", pack.reels], ["Copy TikTok", pack.tiktok]].forEach(function (pair) {
+        var btn = el("button", "", pair[0]);
+        btn.type = "button";
+        btn.addEventListener("click", function () { copyText(pair[1], btn, pair[0]); });
+        actions.appendChild(btn);
+      });
     }
     actions.appendChild(el("span", "", Math.round(clip.duration || 0) + "s · deleted in 1 hour"));
     card.appendChild(actions);
@@ -2180,10 +2415,17 @@
     if (!file) {
       prompt.value = "";
       await converse(trimmed, async function () {
+        rememberText(trimmed, "chat");
         if (!aiPrefs().chat || /https?:\/\/|youtu\.be|twitch\.tv/i.test(trimmed)) return chatReply(trimmed);
         var chatNow = activeChat();
-        var history = (chatNow ? chatNow.messages : []).filter(function (m) { return (m.role === "user" || m.kind === "note") && m.text && !m.typing; }).slice(-10).map(function (m) { return { role: m.role === "user" ? "user" : "assistant", text: m.text }; });
-        var got = await askAi({ task: "chat", messages: history, facts: { guest: LIMITS.GUEST_CLIPS_PER_DAY, signedIn: LIMITS.SIGNED_IN_CLIPS_PER_DAY, left: Math.max(0, credit.remaining), maxMinutes: LIMITS.MAX_VIDEO_MINUTES, maxMb: LIMITS.MAX_FILE_MB } }, 15000);
+        var history = (chatNow ? chatNow.messages : []).filter(function (m) { return (m.role === "user" || m.kind === "note") && m.text && !m.typing; }).slice(-16).map(function (m) { return { role: m.role === "user" ? "user" : "assistant", text: m.text }; });
+        var memory = memoryState();
+        var got = await askAi({
+          task: "chat",
+          messages: history,
+          memory: window.ClipMemory ? window.ClipMemory.memoryPrompt(memory) : "",
+          facts: { guest: LIMITS.GUEST_CLIPS_PER_DAY, signedIn: LIMITS.SIGNED_IN_CLIPS_PER_DAY, left: Math.max(0, credit.remaining), maxMinutes: LIMITS.MAX_VIDEO_MINUTES, maxMb: LIMITS.MAX_FILE_MB }
+        }, 18000);
         if (got && got.reply) return got.note ? got.reply + " (" + got.note + ")" : got.reply;
         return chatReply(trimmed);
       });
@@ -2294,6 +2536,7 @@
       count: count,
       name: chosen.name,
       ai: job.ai,
+      captionStyle: (memoryState().prefs && memoryState().prefs.captionStyle) || "neon",
       log: Object.assign(logMeta(), { accessToken: accessToken(), byok: byokForTask("write") })
     }, [buffer]);
     job.ticker = window.setInterval(function () {
@@ -2498,7 +2741,7 @@
     getClip: getClip,
     clipCard: clipCard,
     ensureWorker: ensureWorker,
-    workerUrl: "app-worker.js?v=13",
+    workerUrl: "app-worker.js?v=14",
     byokForTask: byokForTask,
     logMeta: logMeta,
     apiHeaders: apiHeaders,

@@ -36,7 +36,7 @@ app.add_middleware(
 class JobIn(BaseModel):
     prompt: str = Field(..., min_length=3, max_length=config.PROMPT_MAX_CHARS)
     count: int | None = Field(None, ge=1, le=config.MAX_CLIPS_PER_JOB)
-    style: str = Field("bold", pattern="^(bold|clean|none)$")
+    style: str = Field("bold", pattern="^(bold|clean|none|hype|hormozi|neon)$")
     layout: str = Field("auto", pattern="^(auto|fit|fill|split)$")
 
 
