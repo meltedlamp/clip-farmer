@@ -124,16 +124,27 @@ def _groups(words: list[dict]) -> list[list[dict]]:
     return out
 
 
+PRESETS = {
+    "bold": {"font": "Anton", "size": 96, "active": "&H0000E6FF&", "upper": True, "words": 3},
+    "hype": {"font": "Anton", "size": 100, "active": "&H0000E6FF&", "upper": True, "words": 3},
+    "hormozi": {"font": "Anton", "size": 92, "active": "&H0066FF00&", "upper": True, "words": 3},
+    "neon": {"font": "Montserrat", "size": 72, "active": "&H00D84FFF&", "upper": True, "words": 3},
+    "clean": {"font": "Montserrat", "size": 64, "active": "&H00FFFFFF&", "upper": False, "words": 4},
+}
+
+
 def build_ass(words: list[dict], style: str, layout_mode: str, hook: str | None, duration: float) -> str:
-    margin_v = 560 if layout_mode == "split" else 430
+    # Shared safe box on 1080x1920: top 288, bottom 672, left 120, right 192.
+    margin_v = 640 if layout_mode == "split" else 652
+    preset = PRESETS.get(style, PRESETS["bold"])
     head = (
         "[Script Info]\nScriptType: v4.00+\nPlayResX: 1080\nPlayResY: 1920\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n"
         "[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, "
         "Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, "
         "Alignment, MarginL, MarginR, MarginV, Encoding\n"
-        f"Style: Bold,Anton,104,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,1,0,1,7,3,2,70,70,{margin_v},1\n"
-        f"Style: Clean,Montserrat,70,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,5,2,2,70,70,{margin_v},1\n"
-        "Style: Hook,Montserrat,62,&H00FFFFFF,&H00FFFFFF,&H28000000,&H00000000,-1,0,0,0,100,100,0,0,3,20,0,8,80,80,190,1\n\n"
+        f"Style: Bold,{preset['font']},{preset['size']},&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,1,0,1,7,3,2,120,192,{margin_v},1\n"
+        f"Style: Clean,Montserrat,64,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,5,2,2,120,192,{margin_v},1\n"
+        "Style: Hook,Montserrat,58,&H00FFFFFF,&H00FFFFFF,&H28000000,&H00000000,-1,0,0,0,100,100,0,0,3,16,0,8,120,192,300,1\n\n"
         "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
     )
     ev = []
@@ -157,8 +168,9 @@ def build_ass(words: list[dict], style: str, layout_mode: str, hook: str | None,
                     continue
                 parts = []
                 for k, x in enumerate(g):
-                    t = _esc(x["word"].upper())
-                    parts.append("{\\c&H00E6FF&}" + t + "{\\c&HFFFFFF&}" if k == wi else t)
+                    raw = _esc(x["word"])
+                    t = raw.upper() if preset["upper"] else raw
+                    parts.append("{\\c" + preset["active"] + "}" + t + "{\\c&HFFFFFF&}" if k == wi else t)
                 ev.append(f"Dialogue: 0,{_ts(st)},{_ts(en)},Bold,,0,0,0,,{' '.join(parts)}")
     return head + "\n".join(ev) + "\n"
 

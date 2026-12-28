@@ -141,7 +141,14 @@ def from_segments(segs: list[dict], mood: str, n: int, loud: list[tuple[float, f
             sc += 1.2 * (sum(peak) / len(peak))
         if heatmap:
             sc += 4 * heat_value(heatmap, st, en)
-        wins.append({"start": st, "end": en, "score": sc, "text": text, "why": "talk + reactions"})
+        loud = False
+        if loud_map:
+            zs = [loud_map.get(t, 0.0) for t in range(int(st), int(en) + 1)]
+            loud = bool(zs) and max(zs) > 1.5
+        why = "talk + reactions"
+        if loud:
+            why = "loud reaction plus talk"
+        wins.append({"start": st, "end": en, "score": sc, "text": text, "why": why, "loud": loud})
     wins.sort(key=lambda w: -w["score"])
     picked = []
     for w in wins:
@@ -167,7 +174,10 @@ def fallback_even(duration: float, n: int) -> list[dict]:
 def llm_choose(cands: list[dict], n: int, mood: str, title: str) -> tuple[list[dict], str | None]:
     if not llm.available() or len(cands) == 0:
         return cands[:n], None
-    lines = [f"{i}. [{_fmt(c['start'])}-{_fmt(c['end'])}] {c['text'][:350]}" for i, c in enumerate(cands[:12])]
+    lines = []
+    for i, c in enumerate(cands[:12]):
+        mark = "(LOUD) " if c.get("loud") else ""
+        lines.append(f"{i}. [{_fmt(c['start'])}-{_fmt(c['end'])}] {mark}{c['text'][:350]}")
     system = ("You pick the best moments for YouTube Shorts. Return ONLY JSON: "
               '{"picks":[{"i":<index>,"hook":"<max 6 words, punchy, no hashtags, no emojis>"}]}')
     user = f"Video: {title}\nWanted mood: {mood}\nPick the best {n}.\n" + "\n".join(lines)

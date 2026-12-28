@@ -5,7 +5,7 @@ from dataclasses import asdict, dataclass, field
 from . import config, llm
 
 MOODS = ("funny", "hype", "rage", "scary", "emotional", "best")
-STYLES = ("bold", "clean", "none")
+STYLES = ("bold", "clean", "none", "hype", "hormozi", "neon")
 LAYOUTS = ("auto", "fit", "fill", "split")
 
 _NUM_WORDS = {"one": 1, "a": 1, "an": 1, "single": 1, "two": 2, "couple": 2, "three": 3, "few": 3,

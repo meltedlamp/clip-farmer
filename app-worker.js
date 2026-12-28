@@ -1,3 +1,5 @@
+import * as Craft from "./clip-craft.js";
+
 var __defProp = Object.defineProperty;
 var __require = /* @__PURE__ */ ((x) => typeof require !== "undefined" ? require : typeof Proxy !== "undefined" ? new Proxy(x, {
   get: (a, b) => (typeof require !== "undefined" ? require : a)[b]
@@ -47241,17 +47243,18 @@ function pickMoments({ rms, words, duration, count, hype }) {
   const picked = [];
   for (const candidate of candidates) {
     if (picked.length >= wanted) break;
-    if (picked.some((item) => overlaps(item, candidate))) continue;
-    picked.push(snap(candidate, words || [], safeDuration));
+    if (picked.some((item) => Craft.overlapRatio(item, candidate) > 0.5 || overlaps(item, candidate))) continue;
+    picked.push(Craft.snapToWords(candidate, words || [], safeDuration));
   }
   if (!picked.length && scores.length) {
     let loudest = 0;
     for (let i = 1; i < scores.length; i += 1) if (scores[i] > scores[loudest]) loudest = i;
     const start = Math.max(0, Math.min(loudest, safeDuration - 15));
-    picked.push(snap({ start, end: Math.min(safeDuration, start + 28) }, words || [], safeDuration));
+    picked.push(Craft.snapToWords({ start, end: Math.min(safeDuration, start + 28) }, words || [], safeDuration));
   }
-  picked.sort((a, b) => a.start - b.start);
-  return picked.slice(0, wanted);
+  const ranked = Craft.enrichMoments(picked, words || [], rms, safeDuration);
+  ranked.sort((a, b) => a.start - b.start);
+  return ranked.slice(0, wanted);
 }
 function snap(moment, words, duration) {
   let start = moment.start;
@@ -47384,42 +47387,8 @@ function assTime(seconds) {
 function assText(value) {
   return String(value || "").replace(/[{}\\]/g, "").replace(/\s+/g, " ").trim();
 }
-function buildAss(words, hook, duration) {
-  const lines = [
-    "[Script Info]",
-    "ScriptType: v4.00+",
-    "PlayResX: 1080",
-    "PlayResY: 1920",
-    "WrapStyle: 2",
-    "ScaledBorderAndShadow: yes",
-    "",
-    "[V4+ Styles]",
-    "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding",
-    "Style: Caption,Inter,68,&H008AC4E7,&H00FFFFFF,&H00000000,&H64000000,-1,0,0,0,100,100,0,0,1,4,0,2,70,70,260,1",
-    "Style: Hook,Inter,58,&H00FFFFFF,&H00FFFFFF,&H00000000,&H96000000,-1,0,0,0,100,100,0,0,1,3,0,8,70,70,150,1",
-    "",
-    "[Events]",
-    "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"
-  ];
-  const hookEnd = Math.min(2, Math.max(0.4, duration));
-  if (hook) lines.push(`Dialogue: 0,${assTime(0)},${assTime(hookEnd)},Hook,,0,0,0,,${assText(hook).toUpperCase()}`);
-  const captions = (words || []).filter((word) => word.text && word.end > word.start);
-  let index = 0;
-  while (index < captions.length) {
-    const room = captions.length - index;
-    const span = room >= 3 ? captions[index + 2].end - captions[index].start : 99;
-    const size = room >= 3 && span <= 2.6 ? 3 : Math.min(2, room);
-    const group = captions.slice(index, index + size);
-    index += group.length;
-    const start = Math.max(0, group[0].start);
-    const end = Math.max(start + 0.2, group[group.length - 1].end);
-    const karaoke = group.map((word) => {
-      const centi = Math.max(1, Math.round((word.end - word.start) * 100));
-      return `{\\k${centi}}${assText(word.text).toUpperCase()}`;
-    }).join(" ");
-    lines.push(`Dialogue: 0,${assTime(start)},${assTime(Math.min(duration, end))},Caption,,0,0,0,,${karaoke}`);
-  }
-  return lines.join("\n");
+function buildAss(words, hook, duration, options) {
+  return Craft.buildAss(words, hook, duration, options || { style: "neon", layout: "fit" });
 }
 
 // engine/worker.js
@@ -47662,18 +47631,27 @@ async function renderClip(ffmpeg, moment, words, font, onRatio, options) {
   const duration = Math.max(0.5, moment.end - moment.start);
   const localWords = wordsInRange(words, moment.start, moment.end);
   const hook = typeof opts.hook === "string" ? opts.hook.trim() : hookFromWords(localWords);
-  const ass = buildAss(localWords, hook, duration);
+  const captionStyle = opts.captionStyle || "neon";
+  const layout = opts.layout === "fill" || opts.layout === "split" ? opts.layout : "fit";
+  const ass = buildAss(localWords, hook, duration, { style: captionStyle, layout });
   writeText(ffmpeg, "cap.ass", ass);
   ffmpeg.FS.writeFile("Inter.ttf", font.slice());
   ffmpeg.setProgress(({ progress }) => {
     if (typeof progress === "number") onRatio(Math.max(0, Math.min(1, progress)));
   });
-  const filter = opts.layout === "fill" ? fillFilter(opts, self.dims) : [
-    "[0:v]split[fg][bg]",
-    "[bg]scale=1080:1920:force_original_aspect_ratio=increase:flags=fast_bilinear,crop=1080:1920,boxblur=16:1[b]",
-    "[fg]scale=1080:1920:force_original_aspect_ratio=decrease:flags=bicubic[f]",
-    "[b][f]overlay=(W-w)/2:(H-h)/2,subtitles=cap.ass:fontsdir=.,setsar=1[v]"
-  ].join(";");
+  let filter;
+  if (layout === "fill") filter = fillFilter(opts, self.dims);
+  else if (layout === "split") {
+    const cam = opts.cam || Craft.camBox(opts.corner || "br", self.dims);
+    filter = Craft.splitFilter(cam) + ";[vb]subtitles=cap.ass:fontsdir=.,setsar=1[v]";
+  } else {
+    filter = [
+      "[0:v]split[fg][bg]",
+      "[bg]scale=1080:1920:force_original_aspect_ratio=increase:flags=fast_bilinear,crop=1080:1920,boxblur=16:1[b]",
+      "[fg]scale=1080:1920:force_original_aspect_ratio=decrease:flags=bicubic[f]",
+      "[b][f]overlay=(W-w)/2:(H-h)/2,subtitles=cap.ass:fontsdir=.,setsar=1[v]"
+    ].join(";");
+  }
   const args = [
     "-ss", moment.start.toFixed(3), "-t", duration.toFixed(3), "-i", "input.bin",
     "-filter_complex", filter, "-map", "[v]", "-map", "0:a:0?",
@@ -47703,8 +47681,10 @@ async function renderClip(ffmpeg, moment, words, font, onRatio, options) {
     hook,
     start: moment.start,
     duration,
-    layout: opts.layout === "fill" ? "fill" : "fit",
-    frameX: opts.layout === "fill" && typeof opts.frameX === "number" ? opts.frameX : null,
+    layout,
+    frameX: layout === "fill" && typeof opts.frameX === "number" ? opts.frameX : null,
+    captionStyle,
+    corner: layout === "split" ? (opts.corner || "br") : null,
     data: copy
   };
 }
@@ -47824,15 +47804,24 @@ async function framePlan(ffmpeg, detector, moment, dims) {
     const people = (found || []).filter((d) => d.label === "person").map((d) => {
       const w = Math.max(0, Math.min(1, d.box.xmax) - Math.max(0, d.box.xmin));
       const h = Math.max(0, Math.min(1, d.box.ymax) - Math.max(0, d.box.ymin));
-      return { cx: (d.box.xmin + d.box.xmax) / 2, area: w * h };
-    }).filter((p) => p.area >= 0.1).sort((a, b) => b.area - a.area);
-    if (!people.length) continue;
-    if (people.length > 1 && Math.abs(people[0].cx - people[1].cx) > 0.42) wide += 1;
-    hits.push(people[0]);
+      return { cx: (d.box.xmin + d.box.xmax) / 2, cy: (d.box.ymin + d.box.ymax) / 2, area: w * h, w, h };
+    }).sort((a, b) => b.area - a.area);
+    const main = people.filter((p) => p.area >= 0.1);
+    const cams = people.filter((p) => p.area >= 0.012 && p.area < 0.1);
+    if (cams.length) hits.push(...cams.map((p) => Object.assign({ cam: true }, p)));
+    if (!main.length) continue;
+    if (main.length > 1 && Math.abs(main[0].cx - main[1].cx) > 0.42) wide += 1;
+    hits.push(main[0]);
   }
-  if (hits.length < 2) return { layout: "fit", why: "no main person" };
+  const cam = Craft.detectFacecam(hits.filter((h) => h.cam));
+  if (cam) {
+    const box = Craft.camBox(cam.corner, dims);
+    return { layout: "split", corner: cam.corner, cam: box, why: cam.why };
+  }
+  const mains = hits.filter((h) => !h.cam);
+  if (mains.length < 2) return { layout: "fit", why: "no main person" };
   if (wide >= 2) return { layout: "fit", why: "two people far apart" };
-  return { layout: "fill", frameX: Math.max(0, Math.min(1, median(hits.map((h) => h.cx)))), why: "following the main person" };
+  return { layout: "fill", frameX: Math.max(0, Math.min(1, median(mains.map((h) => h.cx)))), why: "following the main person" };
 }
 function tidy(value, max) {
   return cleanSpeech(String(value || "").replace(/[\u0000-\u001f<>{}\\]/g, " ")).replace(/#\S+/g, "").replace(/\s+/g, " ").trim().slice(0, max);
@@ -47941,7 +47930,7 @@ async function runJob(message) {
       post({ type: "progress", jobId, id: "hype", label: "Hype detector skipped (it couldn't load)", ratio: 1 });
     }
   }
-  post({ type: "progress", jobId, id: "moments", label: "Picking the best moments", ratio: 0.4 });
+  post({ type: "progress", jobId, id: "moments", label: "Scoring hooks, pacing, payoff, and loud reactions", ratio: 0.4 });
   const moments = pickMoments({ rms, words, duration, count, hype });
   post({ type: "progress", jobId, id: "moments", label: "Picking the best moments", ratio: 1 });
   if (!moments.length) throw new Error("That video is too short to clip. Use at least a few seconds.");
@@ -47990,7 +47979,7 @@ async function runJob(message) {
     const local = wordsInRange(words, moments[index].start, moments[index].end);
     const clip = await renderClip(ffmpeg, moments[index], words, font, (ratio) => {
       post({ type: "progress", jobId, id: "edit", label, ratio: (index + ratio) / moments.length, index });
-    }, { hook: w && w.hook ? w.hook : void 0, layout: plans[index].layout, frameX: plans[index].frameX });
+    }, { hook: w && w.hook ? w.hook : void 0, layout: plans[index].layout, frameX: plans[index].frameX, corner: plans[index].corner, cam: plans[index].cam, captionStyle: (message.captionStyle || "neon") });
     clip.title = w && w.title ? w.title : titleFromWords(local, index);
     if (w && w.description) clip.description = w.description;
     const inClip = events.filter((e) => e.t + 5 > moments[index].start && e.t < moments[index].end).map((e) => e.label);
@@ -48008,8 +47997,12 @@ async function runJob(message) {
         duration: clip.duration,
         layout: clip.layout,
         frameX: clip.frameX,
+        captionStyle: clip.captionStyle,
+        corner: clip.corner,
+        scores: moments[index].scores || null,
+        why: moments[index].why || "",
         events: Array.from(new Set(inClip)),
-        ai: { writer: !!(w && w.hook), frame: plans[index].layout === "fill", hype: helpersUsed.hype, sharp: helpersUsed.sharp },
+        ai: { writer: !!(w && w.hook), frame: plans[index].layout === "fill" || plans[index].layout === "split", hype: helpersUsed.hype, sharp: helpersUsed.sharp },
         data: clip.data
       }
     }, [clip.data.buffer]);
@@ -48051,9 +48044,9 @@ async function rerenderJob(message) {
   if (moment.end - moment.start < 1) throw new Error("That clip is too short. Keep at least 1 second.");
   const clip = await renderClip(ffmpeg, moment, message.words || [], font, (ratio) => {
     post({ type: "rerender-progress", jobId, ratio });
-  }, { hook: message.hook, layout: message.layout, frameX: typeof message.frameX === "number" ? message.frameX : void 0 });
+  }, { hook: message.hook, layout: message.layout, frameX: typeof message.frameX === "number" ? message.frameX : void 0, captionStyle: message.captionStyle, corner: message.corner, cam: message.cam });
   self.currentJob = null;
-  post({ type: "rerendered", jobId, clip: { hook: clip.hook, start: clip.start, duration: clip.duration, layout: clip.layout, frameX: clip.frameX, data: clip.data } }, [clip.data.buffer]);
+  post({ type: "rerendered", jobId, clip: { hook: clip.hook, start: clip.start, duration: clip.duration, layout: clip.layout, frameX: clip.frameX, captionStyle: clip.captionStyle, corner: clip.corner, data: clip.data } }, [clip.data.buffer]);
 }
 
 /* ---------- Generate a clip from an idea: on-device voice (Kokoro-82M) + scene renderer (ffmpeg) ----------

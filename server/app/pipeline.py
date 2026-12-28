@@ -13,18 +13,59 @@ log = logging.getLogger("clipfarmer.pipeline")
 _fmt = moments._fmt
 
 
+FILLER = {"um", "uh", "erm", "ah", "like", "so", "and", "but", "well", "okay", "ok"}
+
+
 def _snap(segs: list[dict], ds: float, de: float, limit: float) -> tuple[float, float]:
-    """Move clip edges to sentence boundaries close to the wanted ones."""
+    """Move clip edges to word/sentence boundaries with a short breath of padding."""
     lo, hi = config.CLIP_MIN_SECONDS, config.CLIP_MAX_SECONDS
-    starts = [s["start"] for s in segs if abs(s["start"] - ds) <= 4]
-    cs = min(starts, key=lambda t: abs(t - ds)) if starts else ds
-    ends = [s["end"] for s in segs if lo <= s["end"] - cs <= hi and abs(s["end"] - de) <= 6]
-    ce = min(ends, key=lambda t: abs(t - de)) if ends else min(de, cs + hi)
-    cs = max(0.0, cs - 0.15)
-    ce = min(limit, ce + 0.35)
+    words = [w for s in segs for w in (s.get("words") or []) if w.get("word")]
+    if words:
+        inside = [w for w in words if w["end"] > ds and w["start"] < de]
+        if inside:
+            cs, ce = inside[0]["start"], inside[-1]["end"]
+        else:
+            cs, ce = ds, de
+        # skip a filler opening when the clip stays long enough
+        idx = next((i for i, w in enumerate(words) if w["end"] > cs), 0)
+        while idx < len(words) - 1 and words[idx]["word"].lower().strip(".,!?") in FILLER:
+            if words[-1]["end"] - words[idx + 1]["start"] >= lo:
+                idx += 1
+                cs = words[idx]["start"]
+            else:
+                break
+        prev = next((w for w in reversed(words) if w["end"] <= cs), None)
+        nxt = next((w for w in words if w["start"] >= ce), None)
+        cs = max(0.0, cs - 0.15)
+        if prev:
+            cs = max(cs, prev["end"] + 0.05)
+        ce = min(limit, ce + 0.35)
+        if nxt:
+            ce = min(ce, nxt["start"] - 0.05)
+    else:
+        starts = [s["start"] for s in segs if abs(s["start"] - ds) <= 4]
+        cs = min(starts, key=lambda t: abs(t - ds)) if starts else ds
+        ends = [s["end"] for s in segs if lo <= s["end"] - cs <= hi and abs(s["end"] - de) <= 6]
+        ce = min(ends, key=lambda t: abs(t - de)) if ends else min(de, cs + hi)
+        cs = max(0.0, cs - 0.15)
+        ce = min(limit, ce + 0.35)
     if ce - cs < lo:
         ce = min(limit, cs + lo)
+    if ce - cs > hi:
+        ce = cs + hi
     return cs, ce
+
+
+def _clip_scores(text: str, duration: float, loud_peak: float = 0.0) -> dict:
+    words = [w for w in text.split() if w]
+    first = (words[0].lower().strip(".,!?") if words else "")
+    hook = 48 + (12 if first and first not in FILLER else 0) + (10 if any(k in text.lower() for k in ("why", "never", "secret", "?")) else 0)
+    pacing = 46 + min(24, (len(words) / max(duration, 1)) * 8)
+    value = 44 + min(20, len(words) // 3) + (8 if text.strip().endswith((".", "!", "?")) else 0)
+    share = 42 + min(28, max(0.0, loud_peak) * 8)
+    scores = {k: int(max(1, min(99, v))) for k, v in {"hook": hook, "pacing": pacing, "value": value, "share": share}.items()}
+    scores["overall"] = int(scores["hook"] * 0.3 + scores["pacing"] * 0.2 + scores["value"] * 0.25 + scores["share"] * 0.25)
+    return scores
 
 
 def run(job) -> None:
@@ -140,6 +181,7 @@ def run(job) -> None:
                 "width": config.OUTPUT_W, "height": config.OUTPUT_H,
                 "layout": layout["mode"], "layout_why": layout.get("why"),
                 "why": p.get("why"), "transcript": caption_text[:600],
+                "scores": _clip_scores(caption_text, ce - cs, 1.6 if p.get("loud") else 0.4),
             })
         say(f"Done: {len(job.clips)} clip(s) ready", 100)
     except BlockedError as e:

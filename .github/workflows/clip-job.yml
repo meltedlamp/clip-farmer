@@ -71,7 +71,7 @@ jobs:
               sys.exit("bad prompt characters")
           if count and count not in {"1", "2", "3", "4", "5"}:
               sys.exit("bad count")
-          if style not in {"bold", "clean", "none"}:
+          if style not in {"bold", "clean", "none", "hype", "hormozi", "neon"}:
               sys.exit("bad style")
           if layout not in {"auto", "fit", "fill", "split"}:
               sys.exit("bad layout")

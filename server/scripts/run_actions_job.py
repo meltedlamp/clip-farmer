@@ -19,7 +19,7 @@ from app.jobs import Job, _now, handoff_payload  # noqa: E402
 from app import pipeline  # noqa: E402
 
 JOB_ID_RE = re.compile(r"^[a-f0-9]{12}$")
-STYLES = {"bold", "clean", "none"}
+STYLES = {"bold", "clean", "none", "hype", "hormozi", "neon"}
 LAYOUTS = {"auto", "fit", "fill", "split"}
 ALLOWED_HOST = re.compile(
     r"^https://((www|m)\.)?(youtube\.com|youtu\.be|twitch\.tv)(/|$)",
