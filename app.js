@@ -778,7 +778,7 @@
     var host = document.getElementById("learned");
     host.replaceChildren();
     var intro = document.createElement("p");
-    intro.textContent = "Clip Farmer keeps a private style profile in this browser. It learns from chat, clip edits, and Helpful / Not this. You can forget any item.";
+    intro.textContent = "Clip Farmer keeps a private style profile in this browser. It learns from chat, clip edits, reference lookups, and Helpful / Not this. You can forget any item.";
     host.appendChild(intro);
     var memory = memoryState();
     var prefs = memory.prefs || {};
@@ -1180,7 +1180,7 @@
         }
       } else if (message.kind === "cloud") {
         block.appendChild(cloudCard(message));
-      } else if (message.kind === "gen" && window.CFGen) {
+      } else if ((message.kind === "gen" || message.kind === "refs") && window.CFGen) {
         block.appendChild(window.CFGen.renderMessage(message, byId));
       } else if (message.kind === "nudge") {
         block.appendChild(nudgeCard(message));
@@ -1710,7 +1710,7 @@
 
   function ensureWorker() {
     if (worker) return worker;
-    worker = new Worker("app-worker.js?v=14", { type: "module" });
+    worker = new Worker("app-worker.js?v=15", { type: "module" });
     workerSource = null;
     worker.onmessage = onWorker;
     worker.onerror = function () {
@@ -2741,7 +2741,7 @@
     getClip: getClip,
     clipCard: clipCard,
     ensureWorker: ensureWorker,
-    workerUrl: "app-worker.js?v=14",
+    workerUrl: "app-worker.js?v=15",
     byokForTask: byokForTask,
     logMeta: logMeta,
     apiHeaders: apiHeaders,
@@ -2749,7 +2749,8 @@
     isBusy: function () { return busy; },
     setBusy: function (on) { busy = !!on; sendButton.disabled = !!on; },
     forgetUrl: function (id) { if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); } },
-    refreshQueue: function () { if (!document.getElementById("view-queue").hidden) paintQueue(); }
+    refreshQueue: function () { if (!document.getElementById("view-queue").hidden) paintQueue(); },
+    syncMemory: syncMemory
   };
 
   window.addEventListener("error", function (event) {
