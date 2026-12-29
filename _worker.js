@@ -589,7 +589,8 @@ async function genVideo(env, body) {
     const skip = Array.isArray(body.skipModels) ? body.skipModels.map((item) => String(item)) : [];
     const shot = await runBestShot(fetch, prompt, imageBytes, body.seconds, skip);
     const bytes = new Uint8Array(await shot.file.arrayBuffer());
-    if (!bytes.length || bytes.length < 1000) return json({ error: "busy", fallback: true, reason: "empty_shot" }, 503);
+    const mp4 = bytes.length > 1000 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70;
+    if (!mp4) return json({ error: "busy", fallback: true, reason: "empty_shot" }, 503);
     return new Response(bytes, { headers: { "content-type": "video/mp4", "cache-control": "no-store", "x-content-type-options": "nosniff", "x-clip-video-model": shot.model } });
   } catch (e) {
     return json({ error: e && e.code === "quota" ? "quota" : "busy", fallback: true, reason: e && e.code === "quota" ? "quota" : "video_unavailable", tried: e && e.tried ? e.tried : [] }, 503);

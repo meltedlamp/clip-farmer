@@ -170,7 +170,8 @@ async function downloadVideo(fetchImpl, space, fileUrl, replica) {
       const file = await pinned(fetchImpl, url, {}, replica, 4);
       if (file && file.ok) {
         const bytes = new Uint8Array(await file.arrayBuffer());
-        if (bytes.length > 1000) return new Response(bytes, { headers: { "content-type": "video/mp4" } });
+        const mp4 = bytes.length > 1000 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70;
+        if (mp4) return new Response(bytes, { headers: { "content-type": "video/mp4" } });
       }
     }
   }
