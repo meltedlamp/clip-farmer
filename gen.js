@@ -279,6 +279,10 @@
   function renderMessage(message, byId) {
     var wrap = document.createElement("div");
     wrap.dataset.genId = message.id;
+    if (message.kind === "refs") {
+      wrap.appendChild(refStrip(message.found || { refs: [] }));
+      return wrap;
+    }
     if (message.state === "done" && message.clipId) {
       var record = byId.get(message.clipId);
       if (record) {
@@ -312,6 +316,142 @@
     return wrap;
   }
 
+  function memoryNow() {
+    return window.ClipMemory ? window.ClipMemory.loadMemory() : { prefs: {}, facts: [], rules: [], refs: {} };
+  }
+  function rememberRefs(found) {
+    if (!window.ClipMemory || !found) return;
+    window.ClipMemory.saveMemory(window.ClipMemory.learnFromRefs(window.ClipMemory.loadMemory(), found, "refs"));
+    if (App.syncMemory) App.syncMemory();
+  }
+  function refFeedback(item, vote) {
+    if (!window.ClipMemory) return;
+    window.ClipMemory.saveMemory(window.ClipMemory.learnFromRefFeedback(window.ClipMemory.loadMemory(), item, vote, "thumbs"));
+    if (App.syncMemory) App.syncMemory();
+  }
+  function blobToBase64(blob) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () {
+        var text = String(reader.result || "");
+        resolve(text.split(",")[1] || "");
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+  }
+  function refStrip(found, onChange) {
+    var wrap = document.createElement("div");
+    wrap.className = "ref-strip";
+    var title = document.createElement("p");
+    title.className = "ref-title";
+    title.textContent = found && found.refs && found.refs.length
+      ? "Public references I found. Remove any that miss, or mark the set Helpful / Not this."
+      : "I couldn't find public references this time, so I'll describe the characters from your prompt.";
+    wrap.appendChild(title);
+    var row = document.createElement("div");
+    row.className = "ref-row";
+    (found.refs || []).forEach(function (ref, index) {
+      var card = document.createElement("figure");
+      card.className = "ref-card";
+      if (ref.thumbUrl) {
+        var img = document.createElement("img");
+        img.src = ref.thumbUrl.indexOf("http") === 0 ? ref.thumbUrl : ref.thumbUrl;
+        img.alt = ref.title || "Reference";
+        img.referrerPolicy = "no-referrer";
+        card.appendChild(img);
+      }
+      var cap = document.createElement("figcaption");
+      cap.textContent = ref.title || "Reference";
+      var drop = document.createElement("button");
+      drop.type = "button";
+      drop.textContent = "Remove";
+      drop.addEventListener("click", function () {
+        found.refs.splice(index, 1);
+        refFeedback(ref, "down");
+        card.remove();
+        if (onChange) onChange(found);
+      });
+      card.append(cap, drop);
+      row.appendChild(card);
+    });
+    wrap.appendChild(row);
+    var react = document.createElement("div");
+    react.className = "reply-react";
+    var good = document.createElement("button");
+    good.type = "button";
+    good.textContent = "Helpful";
+    good.addEventListener("click", function () {
+      (found.refs || []).forEach(function (ref) { refFeedback(ref, "up"); });
+      good.textContent = "Saved";
+    });
+    var bad = document.createElement("button");
+    bad.type = "button";
+    bad.textContent = "Not this";
+    bad.addEventListener("click", function () {
+      (found.refs || []).forEach(function (ref) { refFeedback(ref, "down"); });
+      found.refs = [];
+      bad.textContent = "Noted";
+      if (onChange) onChange(found);
+    });
+    react.append(good, bad);
+    wrap.appendChild(react);
+    return wrap;
+  }
+  function synthHit(ctx, when, kind) {
+    var osc = ctx.createOscillator();
+    var gain = ctx.createGain();
+    osc.type = kind === "whoosh" ? "sawtooth" : "square";
+    osc.frequency.setValueAtTime(kind === "whoosh" ? 420 : 140, when);
+    osc.frequency.exponentialRampToValueAtTime(kind === "whoosh" ? 90 : 50, when + 0.12);
+    gain.gain.setValueAtTime(0.0001, when);
+    gain.gain.exponentialRampToValueAtTime(0.35, when + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.16);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(when);
+    osc.stop(when + 0.18);
+  }
+  async function mixSceneAudio(voiceBlob, voiceDur, wantFx) {
+    var ctx = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 48000 * Math.ceil(Math.max(voiceDur || 0, 1.2) + 0.3), 48000);
+    var startAt = 0.05;
+    if (voiceBlob) {
+      var decoded = await ctx.decodeAudioData(await voiceBlob.arrayBuffer());
+      var src = ctx.createBufferSource();
+      src.buffer = decoded;
+      src.connect(ctx.destination);
+      src.start(0);
+      startAt = Math.min(decoded.duration * 0.45, 1.2);
+    }
+    if (wantFx) {
+      synthHit(ctx, startAt, "hit");
+      synthHit(ctx, startAt + 0.28, "whoosh");
+    }
+    var rendered = await ctx.startRendering();
+    var samples = rendered.getChannelData(0);
+    var bytes = new ArrayBuffer(44 + samples.length * 2);
+    var view = new DataView(bytes);
+    function writeStr(off, s) { for (var i = 0; i < s.length; i += 1) view.setUint8(off + i, s.charCodeAt(i)); }
+    writeStr(0, "RIFF");
+    view.setUint32(4, 36 + samples.length * 2, true);
+    writeStr(8, "WAVE");
+    writeStr(12, "fmt ");
+    view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true);
+    view.setUint32(24, 48000, true);
+    view.setUint32(28, 96000, true);
+    view.setUint16(32, 2, true);
+    view.setUint16(34, 16, true);
+    writeStr(36, "data");
+    view.setUint32(40, samples.length * 2, true);
+    for (var i = 0; i < samples.length; i += 1) {
+      var s = Math.max(-1, Math.min(1, samples[i]));
+      view.setInt16(44 + i * 2, s < 0 ? s * 0x8000 : s * 0x7fff, true);
+    }
+    return { blob: new Blob([bytes], { type: "audio/wav" }), dur: rendered.duration };
+  }
+
   /* ---------- the main flow ---------- */
   async function start(text) {
     if (running || App.isBusy()) {
@@ -339,10 +479,26 @@
     var plan = null;
     var refused = null;
     var note = "";
+    var refs = { refs: [], guidance: "", action: false, wantsSfx: false };
     App.setBusy(true);
     running = { msg: null };
+    if (window.ClipMemory) window.ClipMemory.saveMemory(window.ClipMemory.learnFromText(window.ClipMemory.loadMemory(), ask.idea, "generate"));
+    var wantsRefs = window.ClipRefs && window.ClipRefs.needsReferences(ask.idea, memoryNow());
+    if (wantsRefs) {
+      var found = await api({ task: "gen_refs", idea: ask.idea, memory: memoryNow() }, 25000);
+      if (found && found.ok !== false) {
+        refs = found;
+        rememberRefs(found);
+        var chatNow = App.activeChat();
+        if (chatNow) {
+          chatNow.messages.push({ id: crypto.randomUUID(), role: "assistant", kind: "refs", found: found });
+          await App.saveChat(chatNow);
+          await App.paintThread();
+        }
+      }
+    }
     await App.converse(text, async function () {
-      var got = await api({ task: "gen_plan", idea: ask.idea, style: ask.style, seconds: ask.seconds }, 55000);
+      var got = await api({ task: "gen_plan", idea: ask.idea, style: ask.style, seconds: ask.seconds, guidance: refs.guidance || "" }, 55000);
       if (got.ok && got.scenes && got.scenes.length >= 3) {
         plan = got;
         markUsed();
@@ -382,7 +538,7 @@
     await App.saveChat(chat);
     await App.paintThread();
     try {
-      var project = { idea: ask.idea, style: plan.style || ask.style, voice: voice, seconds: ask.seconds, title: plan.title, hook: plan.hook, description: plan.description, basic: !!plan.basic, scenes: plan.scenes.map(function (s) { return { narration: s.narration, visual: s.visual, text: s.text, image: null, audio: null, dur: 0, painted: false }; }) };
+      var project = { idea: ask.idea, style: plan.style || ask.style, voice: voice, seconds: ask.seconds, title: plan.title, hook: plan.hook, description: plan.description, basic: !!plan.basic, action: !!refs.action, guidance: refs.guidance || "", scenes: plan.scenes.map(function (s) { return { narration: s.narration, visual: s.visual, text: s.text, image: null, video: null, audio: null, dur: 0, painted: false }; }) };
       var made = 0;
       var aiPictures = !plan.basic;
       var pictures = (async function () {
@@ -393,12 +549,18 @@
             var s = project.scenes[i];
             var blob = null;
             if (aiPictures) {
-              var got = await api({ task: "gen_image", visual: s.visual, style: project.style }, 45000, true);
+              var got = await api({ task: "gen_image", visual: s.visual + (project.guidance ? ". " + project.guidance.slice(0, 180) : ""), style: project.style }, 45000, true);
               if (got.ok && got.blob) { blob = got.blob; s.painted = true; }
               else if (got.error === "allowance" || got.status === 429) aiPictures = false;
             }
             if (!blob) blob = await fallbackPicture(project.style, i, s.text);
             s.image = blob;
+            if (s.painted) {
+              try {
+                var shot = await api({ task: "gen_video", visual: s.visual, guidance: project.guidance, action: project.action, seconds: 2.4, imageBase64: await blobToBase64(blob) }, 70000, true);
+                if (shot.ok && shot.blob) s.video = shot.blob;
+              } catch (e) { s.video = null; }
+            }
             thumbs.set(msg.thumbIds[i], URL.createObjectURL(blob));
             made += 1;
             setStep(msg, "images", "run", null, made / n);
@@ -409,13 +571,29 @@
         setStep(msg, "images", "done", painted === n ? "Painted " + n + " scenes" : (painted ? "Painted " + painted + " scenes (the rest use simple backgrounds)" : "Used simple backgrounds (the free AI pictures weren't available)"), 1);
       })();
       var voices = (async function () {
-        if (voice === "none") return;
+        if (voice === "none") {
+          if (refs.wantsSfx || refs.action) {
+            for (var sj = 0; sj < project.scenes.length; sj += 1) {
+              var fx = await mixSceneAudio(null, 1.4, true);
+              project.scenes[sj].audio = fx.blob;
+              project.scenes[sj].dur = fx.dur;
+            }
+          }
+          return;
+        }
         try {
           var out = await speak(project.scenes.map(function (s) { return s.narration; }), voice, function (m) {
             setStep(msg, "voice", "run", m.label, m.ratio);
           });
           (out.audio || []).forEach(function (a, i) { if (a) { project.scenes[i].audio = new Blob([a.wav], { type: "audio/wav" }); project.scenes[i].dur = a.dur; } });
-          setStep(msg, "voice", "done", "Voiceover recorded", 1);
+          if (refs.wantsSfx || refs.action) {
+            for (var si = 0; si < project.scenes.length; si += 1) {
+              var mixed = await mixSceneAudio(project.scenes[si].audio, project.scenes[si].dur, true);
+              project.scenes[si].audio = mixed.blob;
+              project.scenes[si].dur = mixed.dur;
+            }
+          }
+          setStep(msg, "voice", "done", refs.wantsSfx || refs.action ? "Voiceover and fight sounds mixed" : "Voiceover recorded", 1);
         } catch (e) {
           project.voice = "none";
           setStep(msg, "voice", "done", "Voice didn't load on this device, so it's captions only", 1);
@@ -488,13 +666,14 @@
         narration: s.narration,
         text: s.text,
         image: await bigPicture(s.image),
-        audio: project.voice !== "none" && s.audio ? await s.audio.arrayBuffer() : null,
-        dur: project.voice !== "none" && s.audio ? s.dur : 0
+        video: s.video ? await s.video.arrayBuffer() : null,
+        audio: s.audio ? await s.audio.arrayBuffer() : null,
+        dur: s.audio ? s.dur : 0
       };
     }));
     var transfer = [];
-    scenes.forEach(function (s) { transfer.push(s.image); if (s.audio) transfer.push(s.audio); });
-    return isolated({ type: "gen-render", jobId: crypto.randomUUID(), scenes: scenes, hook: project.hook }, transfer, onProgress);
+    scenes.forEach(function (s) { transfer.push(s.image); if (s.video) transfer.push(s.video); if (s.audio) transfer.push(s.audio); });
+    return isolated({ type: "gen-render", jobId: crypto.randomUUID(), scenes: scenes, hook: project.hook, action: !!project.action }, transfer, onProgress);
   }
 
   /* ---------- quick edit for generated clips ---------- */
@@ -682,7 +861,7 @@
   var empty = document.getElementById("empty");
   var genEmpty = document.createElement("div");
   genEmpty.className = "gen-empty";
-  genEmpty.innerHTML = '<h1>What should we <span>make</span> today?</h1><p>Type an idea and I\u2019ll write the script, paint the scenes, record a voice and add captions. A vertical Short from scratch, free.</p><ul class="trust-row" aria-label="Free"><li>No signup</li><li>No watermark</li><li>Family friendly</li></ul><p class="chips-label">Try one</p>';
+  genEmpty.innerHTML = '<h1>What should we <span>make</span> today?</h1><p>Type an idea and I\u2019ll write the script, look up public references when you name characters, paint or animate the shots, record a voice and add captions. A vertical Short from scratch, free.</p><ul class="trust-row" aria-label="Free"><li>No signup</li><li>No watermark</li><li>Family friendly</li></ul><p class="chips-label">Try one</p>';
   var chips = document.createElement("div");
   chips.className = "chips gen-chips";
   EXAMPLES.forEach(function (ex) {

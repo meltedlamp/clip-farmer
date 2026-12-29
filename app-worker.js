@@ -48055,7 +48055,8 @@ var KOKORO_MODEL = "onnx-community/Kokoro-82M-v1.0-ONNX";
 var GEN_VOICES = { heart: "af_heart", michael: "am_michael", emma: "bf_emma", george: "bm_george" };
 var GEN_FADE = 0.4;
 /* crop start x,y -> end x,y inside a 2048x2048 picture (max x 968, max y 128) */
-var GEN_DRIFTS = [[240, 64, 720, 64], [484, 128, 484, 0], [720, 0, 240, 128], [380, 0, 588, 128], [600, 128, 360, 0]];
+var GEN_DRIFTS = [[240, 64, 720, 64], [484, 128, 484, 0], [720, 0, 240, 128], [380, 0, 588, 128], [600, 128, 360, 0], [120, 0, 800, 128], [800, 128, 160, 0]];
+var GEN_CUTS = ["fade", "wipeleft", "slideup", "circleopen", "smoothleft"];
 var kokoroPromise = null;
 function getKokoro(jobId) {
   if (!kokoroPromise) {
@@ -48140,6 +48141,7 @@ function genWords(text, start, span) {
 function genPlanRender(p) {
   const scenes = p.scenes;
   const n = scenes.length;
+  const fade = p.action ? 0.08 : GEN_FADE;
   const voiced = scenes.reduce((a, s) => a + (s.dur || 0), 0);
   const tempo = Math.min(1.3, Math.max(1, (voiced + 0.55 * n) / 59.5));
   const D = scenes.map((s) => {
@@ -48159,25 +48161,30 @@ function genPlanRender(p) {
   scenes.forEach((s, i) => {
     const speak = s.dur > 0 ? s.dur / tempo : D[i] - 0.5;
     words.push(...genWords(s.narration, S[i] + lead, Math.max(0.4, Math.min(speak, D[i] - lead - 0.05))));
-    if (s.text) sceneText.push({ text: s.text, start: i === 0 && p.hook ? Math.min(D[0] - 0.3, 2.05) : S[i] + 0.15, end: S[i] + D[i] + (i < n - 1 ? GEN_FADE * 0.5 : 0) });
+    if (s.text) sceneText.push({ text: s.text, start: i === 0 && p.hook ? Math.min(D[0] - 0.3, 2.05) : S[i] + 0.15, end: S[i] + D[i] + (i < n - 1 ? fade * 0.5 : 0) });
   });
   /* video: one looped picture per scene, gentle pan or zoom, crossfades */
   const vin = [];
   const chains = [];
   for (let i = 0; i < n; i += 1) {
-    const L = D[i] + (i < n - 1 ? GEN_FADE : 0);
-    vin.push("-loop", "1", "-framerate", "30", "-t", L.toFixed(3), "-i", "big" + i + ".jpg");
+    const L = D[i] + (i < n - 1 ? fade : 0);
     const Ls = L.toFixed(3);
-    /* the picture is scaled once (see genRender) to 2048x2048; each frame is only a moving 1080x1920 crop (a slow Ken Burns drift) */
-    const path = GEN_DRIFTS[i % GEN_DRIFTS.length];
-    const fx = (a, b) => "'" + a + "+(" + (b - a) + ")*min(1,t/" + Ls + ")'";
-    const motion = "crop=1080:1920:x=" + fx(path[0], path[2]) + ":y=" + fx(path[1], path[3]);
-    chains.push("[" + i + ":v]setsar=1," + motion + ",format=yuv420p,setsar=1,trim=duration=" + Ls + ",setpts=PTS-STARTPTS,fps=30,settb=1/30[v" + i + "]");
+    if (scenes[i].video) {
+      vin.push("-i", "shot" + i + ".mp4");
+      chains.push("[" + i + ":v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,trim=duration=" + Ls + ",setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=" + Ls + ",trim=duration=" + Ls + ",setpts=PTS-STARTPTS,fps=30,settb=1/30[v" + i + "]");
+    } else {
+      vin.push("-loop", "1", "-framerate", "30", "-t", L.toFixed(3), "-i", "big" + i + ".jpg");
+      /* the picture is scaled once (see genRender) to 2048x2048; each frame is only a moving 1080x1920 crop */
+      const path = GEN_DRIFTS[i % GEN_DRIFTS.length];
+      const fx = (a, b) => "'" + a + "+(" + (b - a) + ")*min(1,t/" + Ls + ")'";
+      const motion = "crop=1080:1920:x=" + fx(path[0], path[2]) + ":y=" + fx(path[1], path[3]);
+      chains.push("[" + i + ":v]setsar=1," + motion + ",format=yuv420p,setsar=1,trim=duration=" + Ls + ",setpts=PTS-STARTPTS,fps=30,settb=1/30[v" + i + "]");
+    }
   }
   let last = "v0";
   for (let i = 1; i < n; i += 1) {
     const off = S[i];
-    chains.push("[" + last + "][v" + i + "]xfade=transition=fade:duration=" + GEN_FADE + ":offset=" + off.toFixed(3) + "[x" + i + "]");
+    chains.push("[" + last + "][v" + i + "]xfade=transition=" + GEN_CUTS[i % GEN_CUTS.length] + ":duration=" + fade + ":offset=" + off.toFixed(3) + "[x" + i + "]");
     last = "x" + i;
   }
   chains.push("[" + last + "]subtitles=cap.ass:fontsdir=.,setsar=1[v]");
@@ -48202,7 +48209,7 @@ function genPlanRender(p) {
     "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p", "-r", "30",
     "-b:v", kbps + "k", "-maxrate", Math.round(kbps * 1.15) + "k", "-bufsize", kbps * 2 + "k",
     "-c:a", "aac", "-b:a", "128k", "-ar", "48000", "-t", total.toFixed(3), "-movflags", "+faststart", "out.mp4"]);
-  return { D, S, total, tempo, words, sceneText, voiceArgs, videoArgs, kbps };
+  return { D, S, total, tempo, words, sceneText, voiceArgs, videoArgs, kbps, fade };
 }
 function genAss(plan, hook) {
   let ass = buildAss(plan.words, hook, plan.total).replace(/Style: Hook,Inter,58,/, "Style: Hook,Inter,76,");
@@ -48220,11 +48227,12 @@ async function genRender(message) {
   const font = await getFont();
   const scenes = message.scenes || [];
   if (scenes.length < 2) throw new Error("A generated clip needs at least 2 scenes.");
-  const plan = genPlanRender({ scenes: scenes.map((s) => ({ narration: s.narration, text: s.text, dur: s.audio ? Number(s.dur) || 0 : 0 })), hook: message.hook });
+  const plan = genPlanRender({ scenes: scenes.map((s) => ({ narration: s.narration, text: s.text, dur: s.audio ? Number(s.dur) || 0 : 0, video: !!s.video })), hook: message.hook, action: !!message.action });
   const written = [];
   const put = (name, data) => { ffmpeg.FS.writeFile(name, data); written.push(name); };
   scenes.forEach((s, i) => {
     put("big" + i + ".jpg", new Uint8Array(s.image)); /* already 2048x2048, scaled by the page (canvas) */
+    if (s.video) put("shot" + i + ".mp4", new Uint8Array(s.video));
     if (s.audio) put("voice" + i + ".wav", new Uint8Array(s.audio));
   });
   put("cap.ass", genAss(plan, message.hook || ""));
