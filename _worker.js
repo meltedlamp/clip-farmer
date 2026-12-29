@@ -36,8 +36,8 @@ import {
   logErrorEvent,
   schedule
 } from "./chat-log.js";
-import { findReferences, needsReferences } from "./clip-refs.js";
-import { runLtxShot, shotPrompt } from "./clip-video.js";
+import { findReferences, lockActionScenes, needsReferences, wantsAction } from "./clip-refs.js";
+import { runLtxShotWithFallback, shotPrompt, uploadLtxImage } from "./clip-video.js";
 const MODELS = {
   write: ["@cf/ibm-granite/granite-4.0-h-micro", "@cf/meta/llama-4-scout-17b-16e-instruct"],
   chat: ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/ibm-granite/granite-4.0-h-micro"],
@@ -45,7 +45,7 @@ const MODELS = {
 };
 const PER_MINUTE = 40;
 const PER_DAY = { write: 60, rate: 60, chat: 150, byok_test: 20 };
-const MAX_BODY = 14000;
+const MAX_BODY = 120000;
 const seen = new Map();
 const swarmCache = createMemoryCache({ ttlMs: 15 * 60 * 1000, max: 200 });
 
@@ -395,7 +395,7 @@ async function guardSays(env, text) {
   }
 }
 async function genPlan(env, body, session) {
-  const idea = clean(body.idea, 400);
+  const idea = clean(body.idea, 900);
   if (idea.length < 3) return json({ error: "no idea" }, 400);
   const styleKey = STYLES[body.style] ? body.style : "story";
   const seconds = Math.max(15, Math.min(60, Math.round(Number(body.seconds) || 30)));
@@ -442,17 +442,23 @@ async function genPlan(env, body, session) {
     if (result && result.allowance) return json({ error: "allowance", message: "The free AI allowance for today is used up." }, 503);
     return json({ error: "busy" }, 503);
   }
-  const list = result.data.scenes.slice(0, CLIPFARMER_LIMITS.GEN_MAX_SCENES).map((s) => ({
+  const action = wantsAction(idea);
+  const planned = result.data.scenes.slice(0, CLIPFARMER_LIMITS.GEN_MAX_SCENES).map((s) => ({
     narration: clean(s && s.narration, 260),
     visual: clean(s && s.visual, 320),
     text: clean(s && s.text, 40).toUpperCase()
-  })).filter((s) => s.narration && s.visual);
+  })).filter((s) => s.visual && (action || s.narration));
+  const list = lockActionScenes(idea, planned, guidance).map((s) => ({
+    narration: action ? "" : clean(s.narration, 260),
+    visual: clean(s.visual, 700),
+    text: action ? "" : clean(s.text, 40).toUpperCase()
+  })).filter((s) => s.visual && (action || s.narration));
   if (list.length < 3) return json({ error: "busy" }, 503);
   const all = [result.data.title, result.data.hook, result.data.description].concat(list.map((s) => s.narration + " " + s.visual + " " + s.text)).join(" ");
   if (unsafeText(all) || hasForbiddenWatermark(all, watermarkAsked(idea))) return json({ error: "unsafe", message: REFUSE_MSG }, 422);
   const bodyOut = {
     title: clean(result.data.title, 70) || idea.slice(0, 60),
-    hook: clean(result.data.hook, 30).toUpperCase(),
+    hook: action ? "" : clean(result.data.hook, 30).toUpperCase(),
     description: clean(result.data.description, 240),
     softened: !!result.data.softened,
     style: styleKey,
@@ -482,7 +488,7 @@ function binary(bytes, type) {
   return new Response(bytes, { headers: { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 }
 async function genImage(env, body) {
-  let visual = clean(body.visual, 320);
+  let visual = clean(body.visual, 900);
   if (visual.length < 3) return json({ error: "no prompt" }, 400);
   if (unsafeText(visual)) return json({ error: "unsafe", message: REFUSE_MSG }, 422);
   const look = (STYLES[body.style] || STYLES.story).look;
@@ -518,7 +524,7 @@ async function genVoice(env, body) {
 }
 
 async function genRefs(env, body) {
-  const idea = clean(body.idea, 400);
+  const idea = clean(body.idea, 900);
   if (idea.length < 3) return json({ error: "no idea" }, 400);
   if (unsafeText(idea)) return json({ error: "unsafe", message: REFUSE_MSG }, 422);
   const memory = body.memory && typeof body.memory === "object" ? body.memory : {};
@@ -546,22 +552,25 @@ async function genRefs(env, body) {
 }
 
 async function genVideo(env, body) {
-  const visual = clean(body.visual || body.prompt, 500);
+  const visual = clean(body.visual || body.prompt, 700);
   if (visual.length < 3) return json({ error: "no prompt" }, 400);
   if (unsafeText(visual)) return json({ error: "unsafe", message: REFUSE_MSG }, 422);
-  const guidance = clean(body.guidance, 400);
+  const guidance = clean(body.guidance, 500);
   const prompt = shotPrompt({ visual }, guidance, !!body.action);
-  let imageUrl = typeof body.imageUrl === "string" && /^https:\/\/upload\.wikimedia\.org\//.test(body.imageUrl) ? body.imageUrl : "";
-  if (!imageUrl && typeof body.imageBase64 === "string" && body.imageBase64.length > 80 && body.imageBase64.length < 900000) {
-    imageUrl = "data:image/jpeg;base64," + body.imageBase64.replace(/^data:image\/\w+;base64,/, "");
+  let imageFile = null;
+  if (typeof body.imageBase64 === "string" && body.imageBase64.length > 80 && body.imageBase64.length < 2200000) {
+    try {
+      const bytes = b64ToBytes(body.imageBase64.replace(/^data:image\/\w+;base64,/, ""));
+      imageFile = await uploadLtxImage(fetch, bytes, "image/jpeg");
+    } catch (e) { imageFile = null; }
   }
   try {
-    const file = await runLtxShot(fetch, prompt, imageUrl, body.seconds);
+    const file = await runLtxShotWithFallback(fetch, prompt, imageFile, body.seconds);
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (!bytes.length || bytes.length < 1000) return json({ error: "busy", fallback: true }, 503);
+    if (!bytes.length || bytes.length < 1000) return json({ error: "busy", fallback: true, reason: "empty_shot" }, 503);
     return binary(bytes, "video/mp4");
   } catch (e) {
-    return json({ error: e && e.code === "quota" ? "quota" : "busy", fallback: true }, 503);
+    return json({ error: e && e.code === "quota" ? "quota" : "busy", fallback: true, reason: e && e.code === "quota" ? "quota" : "ltx_unavailable" }, 503);
   }
 }
 
@@ -1299,7 +1308,7 @@ export default {
     const origin = request.headers.get("origin");
     if ((origin && origin !== url.origin) || request.headers.get("x-clipfarmer") !== "1") return finishAi(json({ error: "forbidden" }, 403), {});
     const raw = await request.text();
-    const bodyLimit = /"task"\s*:\s*"gen_video"/.test(raw) ? 950000 : MAX_BODY;
+    const bodyLimit = /"task"\s*:\s*"gen_video"/.test(raw) ? 2500000 : MAX_BODY;
     if (raw.length > bodyLimit) return finishAi(json({ error: "too big" }, 413), {});
     let body;
     try { body = JSON.parse(raw); } catch (e) { return finishAi(json({ error: "bad json" }, 400), {}); }

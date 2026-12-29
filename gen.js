@@ -340,6 +340,27 @@
       reader.readAsDataURL(blob);
     });
   }
+  async function shotStill(blob) {
+    try {
+      var bmp = await createImageBitmap(blob);
+      var c = document.createElement("canvas");
+      c.width = 448;
+      c.height = 768;
+      var g = c.getContext("2d");
+      var scale = Math.max(c.width / bmp.width, c.height / bmp.height);
+      var w = bmp.width * scale;
+      var h = bmp.height * scale;
+      g.drawImage(bmp, (c.width - w) / 2, (c.height - h) / 2, w, h);
+      if (bmp.close) bmp.close();
+      var out = await new Promise(function (resolve) { c.toBlob(resolve, "image/jpeg", 0.82); });
+      return out || blob;
+    } catch (e) {
+      return blob;
+    }
+  }
+  function looksLikeAction(idea) {
+    return /\b(fight(?:s|ing)?|combat|battle|duel|vs\.?|versus)\b/i.test(String(idea || ""));
+  }
   function refStrip(found, onChange) {
     var wrap = document.createElement("div");
     wrap.className = "ref-strip";
@@ -483,19 +504,27 @@
     App.setBusy(true);
     running = { msg: null };
     if (window.ClipMemory) window.ClipMemory.saveMemory(window.ClipMemory.learnFromText(window.ClipMemory.loadMemory(), ask.idea, "generate"));
-    var wantsRefs = window.ClipRefs && window.ClipRefs.needsReferences(ask.idea, memoryNow());
+    var wantsRefs = (window.ClipRefs && window.ClipRefs.needsReferences(ask.idea, memoryNow())) || looksLikeAction(ask.idea) || /\b(marvel|comic|anime|character)\b/i.test(ask.idea);
     if (wantsRefs) {
-      var found = await api({ task: "gen_refs", idea: ask.idea, memory: memoryNow() }, 25000);
+      var found = await api({ task: "gen_refs", idea: ask.idea, memory: memoryNow() }, 45000);
+      var chatNow = App.activeChat();
       if (found && found.ok !== false) {
         refs = found;
         rememberRefs(found);
-        var chatNow = App.activeChat();
-        if (chatNow) {
-          chatNow.messages.push({ id: crypto.randomUUID(), role: "assistant", kind: "refs", found: found });
-          await App.saveChat(chatNow);
-          await App.paintThread();
-        }
+      } else {
+        refs = { refs: [], guidance: "", action: looksLikeAction(ask.idea), wantsSfx: looksLikeAction(ask.idea), fallback: true, needed: true };
       }
+      if (!refs.action && looksLikeAction(ask.idea)) refs.action = true;
+      if (chatNow) {
+        chatNow.messages.push({ id: crypto.randomUUID(), role: "assistant", kind: "refs", found: refs });
+        await App.saveChat(chatNow);
+        await App.paintThread();
+      }
+    }
+    if (refs.action || looksLikeAction(ask.idea)) {
+      refs.action = true;
+      refs.wantsSfx = true;
+      voice = "none";
     }
     await App.converse(text, async function () {
       var got = await api({ task: "gen_plan", idea: ask.idea, style: ask.style, seconds: ask.seconds, guidance: refs.guidance || "" }, 55000);
@@ -511,6 +540,7 @@
       if (got.status === 422) { refused = got.message || "I can't make that one. Let's keep it family friendly. Try a different idea!"; return refused; }
       if (got.status === 429) { refused = got.message || "That's all the generated clips for today. They refill at midnight UTC."; return refused; }
       plan = localPlan(ask.idea, ask.style, ask.seconds);
+      if (window.ClipRefs && window.ClipRefs.lockActionScenes) plan.scenes = window.ClipRefs.lockActionScenes(ask.idea, plan.scenes, refs.guidance || "");
       markUsed();
         paintOptions();
       note = got.error === "allowance" ? "The free AI is out of juice for today" : "The free AI is busy right now";
@@ -529,8 +559,9 @@
       thumbIds: plan.scenes.map(function () { return crypto.randomUUID(); }),
       steps: [
         { id: "images", label: plan.basic ? "Making simple backgrounds" : "Painting " + n + " scenes with free AI", state: "run", ratio: 0 },
-        { id: "voice", label: voice === "none" ? "No voice (captions only)" : "Recording the voiceover on this device", state: voice === "none" ? "done" : "run", ratio: 0 },
-        { id: "render", label: "Animating scenes and adding captions", state: "wait" }
+        { id: "motion", label: "Trying motion shots", state: "wait", ratio: 0 },
+        { id: "voice", label: voice === "none" ? (refs.action ? "No narration; fight sounds only" : "No voice (captions only)") : "Recording the voiceover on this device", state: voice === "none" && !refs.action ? "done" : "run", ratio: 0 },
+        { id: "render", label: refs.action ? "Cutting the fight and mixing sound" : "Animating scenes and adding captions", state: "wait" }
       ]
     };
     running.msg = msg;
@@ -538,7 +569,8 @@
     await App.saveChat(chat);
     await App.paintThread();
     try {
-      var project = { idea: ask.idea, style: plan.style || ask.style, voice: voice, seconds: ask.seconds, title: plan.title, hook: plan.hook, description: plan.description, basic: !!plan.basic, action: !!refs.action, guidance: refs.guidance || "", scenes: plan.scenes.map(function (s) { return { narration: s.narration, visual: s.visual, text: s.text, image: null, video: null, audio: null, dur: 0, painted: false }; }) };
+      var lockedScenes = window.ClipRefs && window.ClipRefs.lockActionScenes ? window.ClipRefs.lockActionScenes(ask.idea, plan.scenes, refs.guidance || "") : plan.scenes;
+      var project = { idea: ask.idea, style: plan.style || ask.style, voice: voice, seconds: ask.seconds, title: plan.title, hook: refs.action ? "" : plan.hook, description: plan.description, basic: !!plan.basic, action: !!refs.action, guidance: refs.guidance || "", scenes: lockedScenes.map(function (s) { return { narration: refs.action ? "" : s.narration, visual: s.visual, text: refs.action ? "" : s.text, image: null, video: null, audio: null, dur: 0, painted: false }; }) };
       var made = 0;
       var aiPictures = !plan.basic;
       var pictures = (async function () {
@@ -549,18 +581,12 @@
             var s = project.scenes[i];
             var blob = null;
             if (aiPictures) {
-              var got = await api({ task: "gen_image", visual: s.visual + (project.guidance ? ". " + project.guidance.slice(0, 180) : ""), style: project.style }, 45000, true);
+              var got = await api({ task: "gen_image", visual: s.visual + (project.guidance ? ". " + project.guidance.slice(0, 280) : ""), style: project.style }, 45000, true);
               if (got.ok && got.blob) { blob = got.blob; s.painted = true; }
               else if (got.error === "allowance" || got.status === 429) aiPictures = false;
             }
             if (!blob) blob = await fallbackPicture(project.style, i, s.text);
             s.image = blob;
-            if (s.painted) {
-              try {
-                var shot = await api({ task: "gen_video", visual: s.visual, guidance: project.guidance, action: project.action, seconds: 2.4, imageBase64: await blobToBase64(blob) }, 70000, true);
-                if (shot.ok && shot.blob) s.video = shot.blob;
-              } catch (e) { s.video = null; }
-            }
             thumbs.set(msg.thumbIds[i], URL.createObjectURL(blob));
             made += 1;
             setStep(msg, "images", "run", null, made / n);
@@ -569,6 +595,22 @@
         await Promise.all([one(), one(), one()]);
         var painted = project.scenes.filter(function (s) { return s.painted; }).length;
         setStep(msg, "images", "done", painted === n ? "Painted " + n + " scenes" : (painted ? "Painted " + painted + " scenes (the rest use simple backgrounds)" : "Used simple backgrounds (the free AI pictures weren't available)"), 1);
+        setStep(msg, "motion", "run", "Trying motion shots", 0.02);
+        var moved = 0;
+        var motionNote = "";
+        for (var mi = 0; mi < project.scenes.length; mi += 1) {
+          var scene = project.scenes[mi];
+          if (!scene.painted || !scene.image) continue;
+          var shot = null;
+          for (var attempt = 0; attempt < 3 && !(shot && shot.ok && shot.blob); attempt += 1) {
+            setStep(msg, "motion", "run", "Motion shot " + (mi + 1) + " of " + n + (attempt ? ", retry " + attempt : ""), (mi + attempt / 3) / n);
+            shot = await api({ task: "gen_video", visual: scene.visual, guidance: project.guidance, action: project.action, seconds: 2.4, imageBase64: await blobToBase64(await shotStill(scene.image)) }, 90000, true);
+            if (!(shot && shot.ok && shot.blob) && attempt < 2) await new Promise(function (resolve) { setTimeout(resolve, 900 * (attempt + 1)); });
+          }
+          if (shot && shot.ok && shot.blob) { scene.video = shot.blob; moved += 1; }
+          else motionNote = shot && shot.error === "quota" ? "The free video Space hit its quota" : "The free video Space was busy";
+        }
+        setStep(msg, "motion", "done", moved ? ("Motion on " + moved + " of " + n + " shots") : ((motionNote || "Motion shots were unavailable") + ", so the rest use camera moves on the stills"), 1);
       })();
       var voices = (async function () {
         if (voice === "none") {
@@ -578,6 +620,7 @@
               project.scenes[sj].audio = fx.blob;
               project.scenes[sj].dur = fx.dur;
             }
+            setStep(msg, "voice", "done", "Fight sounds mixed", 1);
           }
           return;
         }

@@ -21,13 +21,14 @@ export function shotPrompt(scene, guidance, action) {
 export function ltxPayload(prompt, imageUrl, seconds) {
   const size = shotSize(true);
   const duration = Math.max(0.8, Math.min(4, Number(seconds) || 2));
-  if (imageUrl) {
+  const file = imageUrl && typeof imageUrl === "object" ? imageUrl : (imageUrl ? { path: imageUrl, url: imageUrl } : null);
+  if (file && (file.path || file.url)) {
     return {
       path: "/image_to_video",
       data: [
         prompt,
         VIDEO_NEGATIVE,
-        { path: imageUrl, url: imageUrl, meta: { _type: "gradio.FileData" } },
+        { path: file.path || file.url, url: file.url || file.path, orig_name: "scene.jpg", meta: { _type: "gradio.FileData" } },
         null,
         size.height,
         size.width,
@@ -69,6 +70,46 @@ export function parseGradioVideo(payload) {
   return url ? String(url) : "";
 }
 
+function videoError(code) {
+  const err = new Error(code === "quota" ? "video_quota" : "video_unavailable");
+  err.code = code || "unavailable";
+  return err;
+}
+
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+export async function uploadLtxImage(fetchImpl, bytes, type) {
+  if (!bytes || !bytes.length) return null;
+  const form = new FormData();
+  form.append("files", new Blob([bytes], { type: type || "image/jpeg" }), "scene.jpg");
+  const res = await fetchImpl(LTX_SPACE + "/gradio_api/upload", { method: "POST", body: form });
+  if (!res || !res.ok) return null;
+  let data = null;
+  try { data = await res.json(); } catch (e) { data = null; }
+  const path = Array.isArray(data) ? data[0] : "";
+  if (!path) return null;
+  return { path, url: LTX_SPACE + "/gradio_api/file=" + path };
+}
+
+async function readGradioResult(fetchImpl, path, eventId) {
+  let text = "";
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const poll = await fetchImpl(LTX_SPACE + "/gradio_api/call" + path + "/" + eventId);
+    text = poll && poll.ok ? await poll.text() : "";
+    if (/quota|exceeded|429/i.test(text)) throw videoError("quota");
+    const match = text.match(/data:\s*(\[[\s\S]*\])\s*$/m) || text.match(/data:\s*(\{[\s\S]*\})\s*$/m);
+    let parsed = null;
+    try { parsed = match ? JSON.parse(match[1]) : null; } catch (e) { parsed = null; }
+    const fileUrl = parseGradioVideo(parsed);
+    if (fileUrl) return fileUrl;
+    if (/event:\s*error/i.test(text) && attempt === 3) break;
+    await sleep(700 * (attempt + 1));
+  }
+  throw videoError("unavailable");
+}
+
 export async function runLtxShot(fetchImpl, prompt, imageUrl, seconds) {
   const shot = ltxPayload(prompt, imageUrl, seconds);
   const start = await fetchImpl(LTX_SPACE + "/gradio_api/call" + shot.path, {
@@ -76,43 +117,33 @@ export async function runLtxShot(fetchImpl, prompt, imageUrl, seconds) {
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ data: shot.data })
   });
-  if (!start || !start.ok) {
-    const err = new Error("video_unavailable");
-    err.code = start && start.status === 429 ? "quota" : "unavailable";
-    throw err;
-  }
+  if (!start || !start.ok) throw videoError(start && start.status === 429 ? "quota" : "unavailable");
   const started = await start.json();
   const eventId = started && started.event_id;
-  if (!eventId) {
-    const err = new Error("video_unavailable");
-    err.code = "unavailable";
-    throw err;
-  }
-  const poll = await fetchImpl(LTX_SPACE + "/gradio_api/call" + shot.path + "/" + eventId);
-  const text = poll && poll.ok ? await poll.text() : "";
-  if (/quota|exceeded|429/i.test(text)) {
-    const err = new Error("video_quota");
-    err.code = "quota";
-    throw err;
-  }
-  const match = text.match(/data:\s*(\[[\s\S]*\])\s*$/m) || text.match(/data:\s*(\{[\s\S]*\})\s*$/m);
-  let parsed = null;
-  try { parsed = match ? JSON.parse(match[1]) : JSON.parse(text); } catch (e) { parsed = null; }
-  const fileUrl = parseGradioVideo(parsed);
-  if (!fileUrl) {
-    const err = new Error("video_unavailable");
-    err.code = "unavailable";
-    throw err;
-  }
+  if (!eventId) throw videoError("unavailable");
+  const fileUrl = await readGradioResult(fetchImpl, shot.path, eventId);
   const file = await fetchImpl(fileUrl);
-  if (!file || !file.ok) {
-    const err = new Error("video_unavailable");
-    err.code = "unavailable";
-    throw err;
-  }
+  if (!file || !file.ok) throw videoError("unavailable");
   return file;
 }
 
-const api = { LTX_SPACE, VIDEO_NEGATIVE, shotSize, shotPrompt, ltxPayload, parseGradioVideo, runLtxShot };
+export async function runLtxShotWithFallback(fetchImpl, prompt, imageFile, seconds) {
+  let last = null;
+  if (imageFile) {
+    try { return await runLtxShot(fetchImpl, prompt, imageFile, seconds); }
+    catch (e) { last = e; }
+  }
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    try { return await runLtxShot(fetchImpl, prompt, "", seconds); }
+    catch (e) {
+      last = e;
+      if (e && e.code === "quota") break;
+      await sleep(800 * (attempt + 1));
+    }
+  }
+  throw last || videoError("unavailable");
+}
+
+const api = { LTX_SPACE, VIDEO_NEGATIVE, shotSize, shotPrompt, ltxPayload, parseGradioVideo, uploadLtxImage, runLtxShot, runLtxShotWithFallback };
 if (typeof window !== "undefined") window.ClipVideo = api;
 export default api;
