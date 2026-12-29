@@ -106,7 +106,7 @@ export function lockActionScenes(idea, scenes, guidance) {
   const bible = [costumeBible(idea), String(guidance || "").slice(0, 280)].filter(Boolean).join(". ");
   return list.map((scene, index) => {
     const beat = ACTION_BEATS[index % ACTION_BEATS.length];
-    const visual = [bible, "Both characters fully visible in the same frame.", beat, "Comic book action, clean, no text.", String((scene && scene.visual) || "")]
+    const visual = [bible, "Both characters fully visible in the same frame.", beat, "High-detail 3D CGI cinematic film still, consistent designs, clean, no text.", String((scene && scene.visual) || "")]
       .filter(Boolean).join(" ").replace(/\s+/g, " ").trim().slice(0, 700);
     return Object.assign({}, scene, { visual, text: "", narration: "" });
   });

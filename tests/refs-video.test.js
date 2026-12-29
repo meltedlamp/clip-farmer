@@ -129,7 +129,7 @@ test("video shot helpers stay portrait and parse a Gradio result", () => {
   const payload = ltxPayload(shotPrompt({ visual: "Loki in green and gold facing Doctor Doom" }, "comic panels", true), "", 2);
   assert.equal(payload.path, "/text_to_video");
   assert.equal(payload.data[5] < payload.data[4], true);
-  assert.match(payload.data[0], /no blood|comic/i);
+  assert.match(payload.data[0], /no blood|cinematic|comic/i);
   const url = parseGradioVideo([{ video: { url: "https://example.test/shot.mp4" } }, 1]);
   assert.equal(url, "https://example.test/shot.mp4");
 });

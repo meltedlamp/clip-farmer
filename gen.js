@@ -10,7 +10,8 @@
     motivational: { name: "Motivational", colors: ["#2a0b4d", "#b14cff", "#ff5fa2"] },
     funny: { name: "Funny", colors: ["#3a0d3f", "#ff5fa2", "#ffc75f"] },
     facts: { name: "Facts", colors: ["#0b1640", "#7a5cff", "#3ee0ff"] },
-    story: { name: "Story", colors: ["#1d0b33", "#9b5cff", "#ff8ad8"] }
+    story: { name: "Story", colors: ["#1d0b33", "#9b5cff", "#ff8ad8"] },
+    cinematic: { name: "3D cinematic", colors: ["#071018", "#3ee0ff", "#f0c36a"] }
   };
   var VOICES = {
     heart: "Heart (US, warm)",
@@ -72,7 +73,7 @@
       var headers = App.apiHeaders ? App.apiHeaders(body && body.task) : { "content-type": "application/json", "x-clipfarmer": "1" };
       var res = await fetch("/api/ai", { method: "POST", headers: headers, body: JSON.stringify(Object.assign({}, body, meta)), signal: ctl.signal });
       var type = res.headers.get("content-type") || "";
-      if (res.ok && binary && !/json/.test(type)) return { ok: true, blob: await res.blob() };
+      if (res.ok && binary && !/json/.test(type)) return { ok: true, blob: await res.blob(), model: res.headers.get("x-clip-video-model") || "" };
       var data = {};
       try { data = await res.json(); } catch (e) { data = {}; }
       if (res.ok) return Object.assign({ ok: true }, data);
@@ -182,6 +183,8 @@
     else if (/\bmotivat|inspir|never give up|grind|hustle\b/i.test(t)) style = "motivational";
     else if (/\bexplain|facts?\b|how does|why do|science|history\b/i.test(t)) style = "facts";
     else if (/\bstory|tale|once upon\b/i.test(t)) style = "story";
+    if (/\b(fight(?:s|ing)?|combat|marvel|cinematic|3d)\b/i.test(t) && style === "story") style = "cinematic";
+    if (/\b3d cinematic|cinematic\b/i.test(t)) style = "cinematic";
     var seconds = prefs.seconds;
     var m = t.match(/\b(\d{2})\s*(s|sec|secs|second|seconds)\b/i);
     if (m) seconds = Math.max(15, Math.min(60, Number(m[1])));
@@ -344,8 +347,8 @@
     try {
       var bmp = await createImageBitmap(blob);
       var c = document.createElement("canvas");
-      c.width = 448;
-      c.height = 768;
+      c.width = 576;
+      c.height = 1024;
       var g = c.getContext("2d");
       var scale = Math.max(c.width / bmp.width, c.height / bmp.height);
       var w = bmp.width * scale;
@@ -353,6 +356,24 @@
       g.drawImage(bmp, (c.width - w) / 2, (c.height - h) / 2, w, h);
       if (bmp.close) bmp.close();
       var out = await new Promise(function (resolve) { c.toBlob(resolve, "image/jpeg", 0.82); });
+      return out || blob;
+    } catch (e) {
+      return blob;
+    }
+  }
+  async function refStill(blob) {
+    try {
+      var bmp = await createImageBitmap(blob);
+      var c = document.createElement("canvas");
+      c.width = 384;
+      c.height = 384;
+      var g = c.getContext("2d");
+      var scale = Math.max(c.width / bmp.width, c.height / bmp.height);
+      var w = bmp.width * scale;
+      var h = bmp.height * scale;
+      g.drawImage(bmp, (c.width - w) / 2, (c.height - h) / 2, w, h);
+      if (bmp.close) bmp.close();
+      var out = await new Promise(function (resolve) { c.toBlob(resolve, "image/jpeg", 0.8); });
       return out || blob;
     } catch (e) {
       return blob;
@@ -446,7 +467,19 @@
     }
     if (wantFx) {
       synthHit(ctx, startAt, "hit");
-      synthHit(ctx, startAt + 0.28, "whoosh");
+      synthHit(ctx, startAt + 0.22, "whoosh");
+      synthHit(ctx, startAt + 0.48, "hit");
+      var pad = ctx.createOscillator();
+      var padGain = ctx.createGain();
+      pad.type = "sine";
+      pad.frequency.setValueAtTime(55, 0);
+      padGain.gain.setValueAtTime(0.0001, 0);
+      padGain.gain.exponentialRampToValueAtTime(0.045, 0.2);
+      padGain.gain.exponentialRampToValueAtTime(0.0001, Math.max(0.6, (voiceDur || 1.4)));
+      pad.connect(padGain);
+      padGain.connect(ctx.destination);
+      pad.start(0);
+      pad.stop(Math.max(0.7, (voiceDur || 1.4) + 0.05));
     }
     var rendered = await ctx.startRendering();
     var samples = rendered.getChannelData(0);
@@ -581,7 +614,10 @@
             var s = project.scenes[i];
             var blob = null;
             if (aiPictures) {
-              var got = await api({ task: "gen_image", visual: s.visual + (project.guidance ? ". " + project.guidance.slice(0, 280) : ""), style: project.style }, 45000, true);
+              var imageBody = { task: "gen_image", visual: s.visual + (project.guidance ? ". " + project.guidance.slice(0, 280) : ""), style: project.style };
+              if (project.refBase64) imageBody.refBase64 = project.refBase64;
+              var got = await api(imageBody, 55000, true);
+              if (got.ok && got.blob && !project.refBase64) project.refBase64 = await blobToBase64(await refStill(got.blob));
               if (got.ok && got.blob) { blob = got.blob; s.painted = true; }
               else if (got.error === "allowance" || got.status === 429) aiPictures = false;
             }
@@ -592,7 +628,8 @@
             setStep(msg, "images", "run", null, made / n);
           }
         }
-        await Promise.all([one(), one(), one()]);
+        if (project.action || project.style === "cinematic") await one();
+        else await Promise.all([one(), one(), one()]);
         var painted = project.scenes.filter(function (s) { return s.painted; }).length;
         setStep(msg, "images", "done", painted === n ? "Painted " + n + " scenes" : (painted ? "Painted " + painted + " scenes (the rest use simple backgrounds)" : "Used simple backgrounds (the free AI pictures weren't available)"), 1);
         setStep(msg, "motion", "run", "Trying motion shots", 0.02);
@@ -602,15 +639,18 @@
           var scene = project.scenes[mi];
           if (!scene.painted || !scene.image) continue;
           var shot = null;
-          for (var attempt = 0; attempt < 3 && !(shot && shot.ok && shot.blob); attempt += 1) {
-            setStep(msg, "motion", "run", "Motion shot " + (mi + 1) + " of " + n + (attempt ? ", retry " + attempt : ""), (mi + attempt / 3) / n);
-            shot = await api({ task: "gen_video", visual: scene.visual, guidance: project.guidance, action: project.action, seconds: 2.4, imageBase64: await blobToBase64(await shotStill(scene.image)) }, 90000, true);
-            if (!(shot && shot.ok && shot.blob) && attempt < 2) await new Promise(function (resolve) { setTimeout(resolve, 900 * (attempt + 1)); });
+          var skipModels = [];
+          for (var attempt = 0; attempt < 2 && !(shot && shot.ok && shot.blob); attempt += 1) {
+            setStep(msg, "motion", "run", "Motion shot " + (mi + 1) + " of " + n + (attempt ? ", trying the next free model" : ""), (mi + attempt / 2) / n);
+            shot = await api({ task: "gen_video", visual: scene.visual, guidance: project.guidance, action: project.action, seconds: 2.4, imageBase64: await blobToBase64(await shotStill(scene.image)), skipModels: skipModels }, 150000, true);
+            if (shot && shot.model) skipModels.push(shot.model);
+            if (!(shot && shot.ok && shot.blob) && attempt < 1) await new Promise(function (resolve) { setTimeout(resolve, 800); });
           }
-          if (shot && shot.ok && shot.blob) { scene.video = shot.blob; moved += 1; }
+          if (shot && shot.ok && shot.blob) { scene.video = shot.blob; scene.videoModel = shot.model || ""; moved += 1; }
           else motionNote = shot && shot.error === "quota" ? "The free video Space hit its quota" : "The free video Space was busy";
         }
-        setStep(msg, "motion", "done", moved ? ("Motion on " + moved + " of " + n + " shots") : ((motionNote || "Motion shots were unavailable") + ", so the rest use camera moves on the stills"), 1);
+        var models = project.scenes.map(function (s) { return s.videoModel; }).filter(Boolean);
+        setStep(msg, "motion", "done", moved ? ("Motion on " + moved + " of " + n + " shots" + (models.length ? " with " + models.filter(function (name, i, all) { return all.indexOf(name) === i; }).join(", ") : "")) : ((motionNote || "Motion shots were unavailable") + ", so the rest use camera moves on the stills"), 1);
       })();
       var voices = (async function () {
         if (voice === "none") {
