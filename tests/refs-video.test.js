@@ -11,6 +11,7 @@ import {
   buildSearchQueries,
   extractSubjects,
   findReferences,
+  lockActionScenes,
   needsReferences
 } from "../clip-refs.js";
 import { ltxPayload, parseGradioVideo, shotPrompt } from "../clip-video.js";
@@ -49,6 +50,14 @@ test("character prompts trigger reference search and reuse learned queries", asy
   assert.equal(needsReferences("a funny short about cats hating Mondays"), false);
   assert.equal(needsReferences("Loki fighting Doctor Doom, Marvel comics panels"), true);
   assert.deepEqual(extractSubjects("Loki fighting Doctor Doom").slice(0, 2), ["Loki", "Doctor Doom"]);
+  const fightIdea = "Loki, the God of Mischief and God of Stories from Marvel comics (green and gold, horned crown) fights Doctor Doom from Marvel comics (silver metal mask and armor, green hooded cloak).";
+  assert.deepEqual(extractSubjects(fightIdea).slice(0, 2), ["Loki", "Doctor Doom"]);
+  assert.equal(extractSubjects(fightIdea).includes("Mischief"), false);
+  const locked = lockActionScenes(fightIdea, [{ visual: "two heroes standing", text: "LOOK", narration: "They wait." }], "");
+  assert.match(locked[0].visual, /silver metal mask/i);
+  assert.match(locked[0].visual, /horned crown|green and gold/i);
+  assert.match(locked[0].visual, /clash|blast|dodge|impact/i);
+  assert.equal(locked[0].text, "");
   const fetchImpl = async (url) => {
     const href = String(url);
     if (href.includes("list=search") && href.includes("wikipedia.org")) {
@@ -120,7 +129,7 @@ test("video shot helpers stay portrait and parse a Gradio result", () => {
   const payload = ltxPayload(shotPrompt({ visual: "Loki in green and gold facing Doctor Doom" }, "comic panels", true), "", 2);
   assert.equal(payload.path, "/text_to_video");
   assert.equal(payload.data[5] < payload.data[4], true);
-  assert.match(payload.data[0], /no blood|comic/i);
+  assert.match(payload.data[0], /no blood|cinematic|comic/i);
   const url = parseGradioVideo([{ video: { url: "https://example.test/shot.mp4" } }, 1]);
   assert.equal(url, "https://example.test/shot.mp4");
 });

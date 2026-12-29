@@ -49,6 +49,8 @@ export const PROMPTS = {
     "Each array length equals scenes.",
     "visuals: 12 to 42 words, subject centered, setting, light, mood, colors. No words, letters, logos, captions, URLs, or watermarks in the picture.",
     "If visual guidance is present, match costume colors, silhouette, and art style from those notes. Invent original illustrated shots. Do not reprint comic panels or logos.",
+    "If the idea is a fight, every visual must show both fighters in the same frame doing a combat beat: clash, blast, dodge, or impact. Repeat each fighter's costume in every visual. Do not write posing portraits.",
+    "For cinematic or character shots, describe a high-detail 3D CGI film frame: camera angle, lens feel, light, and the exact costume. Keep the same character design in every visual.",
     "texts: 1 to 4 words, ALL CAPS, at most 32 characters, not a full sentence.",
     "pace: seconds per scene, each number from 2 to 12, summing within about 15 percent of seconds.",
     "cues: the same on-screen words with start and end timestamps in seconds. end is greater than start and stays inside the clip.",

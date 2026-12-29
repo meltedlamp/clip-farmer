@@ -48170,8 +48170,8 @@ function genPlanRender(p) {
     const L = D[i] + (i < n - 1 ? fade : 0);
     const Ls = L.toFixed(3);
     if (scenes[i].video) {
-      vin.push("-i", "shot" + i + ".mp4");
-      chains.push("[" + i + ":v]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,setsar=1,fps=30,trim=duration=" + Ls + ",setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=" + Ls + ",trim=duration=" + Ls + ",setpts=PTS-STARTPTS,fps=30,settb=1/30[v" + i + "]");
+      vin.push("-stream_loop", "-1", "-i", "shot" + i + ".mp4");
+      chains.push("[" + i + ":v]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,setsar=1,minterpolate=fps=30:mi_mode=blend,trim=duration=" + Ls + ",setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=" + Ls + ",trim=duration=" + Ls + ",setpts=PTS-STARTPTS,fps=30,settb=1/30[v" + i + "]");
     } else {
       vin.push("-loop", "1", "-framerate", "30", "-t", L.toFixed(3), "-i", "big" + i + ".jpg");
       /* the picture is scaled once (see genRender) to 2048x2048; each frame is only a moving 1080x1920 crop */
@@ -48245,7 +48245,11 @@ async function genRender(message) {
   ffmpeg.setProgress(({ progress }) => {
     if (typeof progress === "number") post({ type: "progress", jobId, id: "render", label: "Animating scenes and adding captions", ratio: Math.max(0.03, Math.min(0.99, progress)) });
   });
-  runFfmpeg(ffmpeg, plan.videoArgs);
+  try { runFfmpeg(ffmpeg, plan.videoArgs); }
+  catch (error) {
+    const plain = plan.videoArgs.map((arg) => String(arg).replace("minterpolate=fps=30:mi_mode=blend,", "fps=30,"));
+    runFfmpeg(ffmpeg, plain);
+  }
   const output = ffmpeg.FS.readFile("out.mp4");
   written.push("out.mp4");
   written.forEach((name) => { try { ffmpeg.FS.unlink(name); } catch (error) { } });

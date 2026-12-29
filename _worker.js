@@ -36,8 +36,8 @@ import {
   logErrorEvent,
   schedule
 } from "./chat-log.js";
-import { findReferences, needsReferences } from "./clip-refs.js";
-import { runLtxShot, shotPrompt } from "./clip-video.js";
+import { findReferences, lockActionScenes, needsReferences, wantsAction } from "./clip-refs.js";
+import { runBestShot, shotPrompt } from "./clip-video.js";
 const MODELS = {
   write: ["@cf/ibm-granite/granite-4.0-h-micro", "@cf/meta/llama-4-scout-17b-16e-instruct"],
   chat: ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/ibm-granite/granite-4.0-h-micro"],
@@ -45,7 +45,7 @@ const MODELS = {
 };
 const PER_MINUTE = 40;
 const PER_DAY = { write: 60, rate: 60, chat: 150, byok_test: 20 };
-const MAX_BODY = 14000;
+const MAX_BODY = 120000;
 const seen = new Map();
 const swarmCache = createMemoryCache({ ttlMs: 15 * 60 * 1000, max: 200 });
 
@@ -354,7 +354,7 @@ PER_DAY.gen_image = CLIPFARMER_LIMITS.GENERATED_CLIPS_PER_DAY * CLIPFARMER_LIMIT
 PER_DAY.gen_voice = CLIPFARMER_LIMITS.GENERATED_CLIPS_PER_DAY * CLIPFARMER_LIMITS.GEN_MAX_SCENES + CLIPFARMER_LIMITS.GEN_VOICE_REDOS_PER_DAY;
 PER_DAY.discover = 40;
 PER_DAY.gen_refs = 40;
-PER_DAY.gen_video = 24;
+PER_DAY.gen_video = 40;
 const GEN_MODELS = {
   plan: ["@cf/meta/llama-4-scout-17b-16e-instruct", "@cf/mistralai/mistral-small-3.1-24b-instruct"],
   guard: "@cf/meta/llama-guard-3-8b",
@@ -365,7 +365,8 @@ const STYLES = {
   motivational: { tone: "motivational: uplifting, punchy, second person, builds to a strong last line", look: "epic cinematic digital painting, golden hour light, dramatic sky" },
   funny: { tone: "funny: light, playful, clever jokes, a twist at the end, never mean", look: "bright playful cartoon illustration, bold colors, expressive characters" },
   facts: { tone: "facts: clear, surprising, accurate and simple; say only things that are true and well known", look: "clean detailed 3D render, educational, soft studio lighting" },
-  story: { tone: "story: a tiny story with a beginning, a problem and a satisfying ending", look: "warm storybook illustration, soft painterly light" }
+  story: { tone: "story: a tiny story with a beginning, a problem and a satisfying ending", look: "warm storybook illustration, soft painterly light" },
+  cinematic: { tone: "cinematic: visual, short, and punchy, with the pictures carrying the scene", look: "high-detail 3D CGI film still, cinematic lighting, subsurface scattering, sharp costume detail, shallow depth of field" }
 };
 /* Server-side safety rule for everything generated. Teens use this app: family friendly only. */
 const UNSAFE = [
@@ -395,9 +396,11 @@ async function guardSays(env, text) {
   }
 }
 async function genPlan(env, body, session) {
-  const idea = clean(body.idea, 400);
+  const idea = clean(body.idea, 900);
   if (idea.length < 3) return json({ error: "no idea" }, 400);
-  const styleKey = STYLES[body.style] ? body.style : "story";
+  const wantsCinema = wantsAction(idea) || needsReferences(idea, {});
+  const requested = STYLES[body.style] ? body.style : "story";
+  const styleKey = wantsCinema && (requested === "story" || requested === "cinematic") ? "cinematic" : requested;
   const seconds = Math.max(15, Math.min(60, Math.round(Number(body.seconds) || 30)));
   if (unsafeText(idea)) return json({ error: "unsafe", message: REFUSE_MSG }, 422);
   const size = planSize(seconds);
@@ -442,17 +445,23 @@ async function genPlan(env, body, session) {
     if (result && result.allowance) return json({ error: "allowance", message: "The free AI allowance for today is used up." }, 503);
     return json({ error: "busy" }, 503);
   }
-  const list = result.data.scenes.slice(0, CLIPFARMER_LIMITS.GEN_MAX_SCENES).map((s) => ({
+  const action = wantsAction(idea);
+  const planned = result.data.scenes.slice(0, CLIPFARMER_LIMITS.GEN_MAX_SCENES).map((s) => ({
     narration: clean(s && s.narration, 260),
     visual: clean(s && s.visual, 320),
     text: clean(s && s.text, 40).toUpperCase()
-  })).filter((s) => s.narration && s.visual);
+  })).filter((s) => s.visual && (action || s.narration));
+  const list = lockActionScenes(idea, planned, guidance).map((s) => ({
+    narration: action ? "" : clean(s.narration, 260),
+    visual: clean(s.visual, 700),
+    text: action ? "" : clean(s.text, 40).toUpperCase()
+  })).filter((s) => s.visual && (action || s.narration));
   if (list.length < 3) return json({ error: "busy" }, 503);
   const all = [result.data.title, result.data.hook, result.data.description].concat(list.map((s) => s.narration + " " + s.visual + " " + s.text)).join(" ");
   if (unsafeText(all) || hasForbiddenWatermark(all, watermarkAsked(idea))) return json({ error: "unsafe", message: REFUSE_MSG }, 422);
   const bodyOut = {
     title: clean(result.data.title, 70) || idea.slice(0, 60),
-    hook: clean(result.data.hook, 30).toUpperCase(),
+    hook: action ? "" : clean(result.data.hook, 30).toUpperCase(),
     description: clean(result.data.description, 240),
     softened: !!result.data.softened,
     style: styleKey,
@@ -482,21 +491,41 @@ function binary(bytes, type) {
   return new Response(bytes, { headers: { "content-type": type, "cache-control": "no-store", "x-content-type-options": "nosniff" } });
 }
 async function genImage(env, body) {
-  let visual = clean(body.visual, 320);
+  let visual = clean(body.visual, 900);
   if (visual.length < 3) return json({ error: "no prompt" }, 400);
   if (unsafeText(visual)) return json({ error: "unsafe", message: REFUSE_MSG }, 422);
-  const look = (STYLES[body.style] || STYLES.story).look;
+  const styleKey = STYLES[body.style] ? body.style : "story";
+  const look = STYLES[styleKey].look;
   const asked = watermarkAsked(visual);
   /* forced, server-side: stylized (never a photo of a real person), family friendly, no text.
      @Melted is never added unless the visual text itself asks for that watermark. */
   if (!asked) visual = visual.replace(/@\s*melted/gi, "").replace(/\s+/g, " ").trim();
   if (visual.length < 3) return json({ error: "no prompt" }, 400);
-  const action = /\b(fight|combat|battle|duel|punch|kick)\b/i.test(visual);
-  let prompt = visual + ". " + look + ". Vertical-friendly composition with the main subject in the center. Stylized illustration, not a photograph of any real person. Family friendly, everyone fully clothed, no blood or gore. " + (action ? "Stylized comic-book action poses are allowed." : "No weapons pointed at anyone.") + " No text, no letters, no words, no logos.";
+  const action = /\b(fight|fights|combat|battle|duel|punch|kick)\b/i.test(visual);
+  const cinema = styleKey === "cinematic" || action;
+  let prompt = visual + ". " + look + ". Vertical 9:16 composition, both subjects readable. " + (cinema ? "High-detail 3D CGI animated-film render, consistent character design, cinematic lighting, not a flat comic panel and not a photograph of a real person." : "Stylized illustration, not a photograph of any real person.") + " Family friendly, everyone fully clothed, no blood or gore. " + (action ? "Dynamic combat pose, both characters interacting." : "No weapons pointed at anyone.") + " No text, no letters, no words, no logos.";
   prompt += asked ? " The user explicitly asked for this watermark text, so it may appear." : " No watermark and do not write @Melted or any other handle.";
   try {
-    const r = await env.AI.run(GEN_MODELS.image, { prompt, steps: 4 });
-    const bytes = await bytesOf(r, "image");
+    let bytes = null;
+    if (cinema && env.AI) {
+      try {
+        const form = new FormData();
+        form.append("prompt", prompt.slice(0, 1800));
+        form.append("width", "768");
+        form.append("height", "1344");
+        if (typeof body.refBase64 === "string" && body.refBase64.length > 80 && body.refBase64.length < 90000) {
+          const ref = b64ToBytes(body.refBase64.replace(/^data:image\/\w+;base64,/, ""));
+          form.append("input_image_0", new Blob([ref], { type: "image/jpeg" }), "ref.jpg");
+          form.append("prompt", prompt.slice(0, 1600) + " Keep the same character designs as image 0.");
+        }
+        const hi = await env.AI.run("@cf/black-forest-labs/flux-2-klein-4b", form);
+        bytes = await bytesOf(hi, "image");
+      } catch (e) { bytes = null; }
+    }
+    if (!bytes || bytes.length < 1000) {
+      const r = await env.AI.run(GEN_MODELS.image, { prompt, steps: cinema ? 8 : 4 });
+      bytes = await bytesOf(r, "image");
+    }
     if (!bytes || bytes.length < 1000) return json({ error: "busy" }, 503);
     return binary(bytes, "image/jpeg");
   } catch (e) {
@@ -518,7 +547,7 @@ async function genVoice(env, body) {
 }
 
 async function genRefs(env, body) {
-  const idea = clean(body.idea, 400);
+  const idea = clean(body.idea, 900);
   if (idea.length < 3) return json({ error: "no idea" }, 400);
   if (unsafeText(idea)) return json({ error: "unsafe", message: REFUSE_MSG }, 422);
   const memory = body.memory && typeof body.memory === "object" ? body.memory : {};
@@ -546,22 +575,25 @@ async function genRefs(env, body) {
 }
 
 async function genVideo(env, body) {
-  const visual = clean(body.visual || body.prompt, 500);
+  const visual = clean(body.visual || body.prompt, 700);
   if (visual.length < 3) return json({ error: "no prompt" }, 400);
   if (unsafeText(visual)) return json({ error: "unsafe", message: REFUSE_MSG }, 422);
-  const guidance = clean(body.guidance, 400);
+  const guidance = clean(body.guidance, 500);
   const prompt = shotPrompt({ visual }, guidance, !!body.action);
-  let imageUrl = typeof body.imageUrl === "string" && /^https:\/\/upload\.wikimedia\.org\//.test(body.imageUrl) ? body.imageUrl : "";
-  if (!imageUrl && typeof body.imageBase64 === "string" && body.imageBase64.length > 80 && body.imageBase64.length < 900000) {
-    imageUrl = "data:image/jpeg;base64," + body.imageBase64.replace(/^data:image\/\w+;base64,/, "");
+  let imageBytes = null;
+  if (typeof body.imageBase64 === "string" && body.imageBase64.length > 80 && body.imageBase64.length < 2200000) {
+    try { imageBytes = b64ToBytes(body.imageBase64.replace(/^data:image\/\w+;base64,/, "")); }
+    catch (e) { imageBytes = null; }
   }
   try {
-    const file = await runLtxShot(fetch, prompt, imageUrl, body.seconds);
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    if (!bytes.length || bytes.length < 1000) return json({ error: "busy", fallback: true }, 503);
-    return binary(bytes, "video/mp4");
+    const skip = Array.isArray(body.skipModels) ? body.skipModels.map((item) => String(item)) : [];
+    const shot = await runBestShot(fetch, prompt, imageBytes, body.seconds, skip);
+    const bytes = new Uint8Array(await shot.file.arrayBuffer());
+    const mp4 = bytes.length > 1000 && bytes[4] === 0x66 && bytes[5] === 0x74 && bytes[6] === 0x79 && bytes[7] === 0x70;
+    if (!mp4) return json({ error: "busy", fallback: true, reason: "empty_shot" }, 503);
+    return new Response(bytes, { headers: { "content-type": "video/mp4", "cache-control": "no-store", "x-content-type-options": "nosniff", "x-clip-video-model": shot.model } });
   } catch (e) {
-    return json({ error: e && e.code === "quota" ? "quota" : "busy", fallback: true }, 503);
+    return json({ error: e && e.code === "quota" ? "quota" : "busy", fallback: true, reason: e && e.code === "quota" ? "quota" : "video_unavailable", tried: e && e.tried ? e.tried : [] }, 503);
   }
 }
 
@@ -1299,7 +1331,7 @@ export default {
     const origin = request.headers.get("origin");
     if ((origin && origin !== url.origin) || request.headers.get("x-clipfarmer") !== "1") return finishAi(json({ error: "forbidden" }, 403), {});
     const raw = await request.text();
-    const bodyLimit = /"task"\s*:\s*"gen_video"/.test(raw) ? 950000 : MAX_BODY;
+    const bodyLimit = /"task"\s*:\s*"gen_video"/.test(raw) ? 2500000 : MAX_BODY;
     if (raw.length > bodyLimit) return finishAi(json({ error: "too big" }, 413), {});
     let body;
     try { body = JSON.parse(raw); } catch (e) { return finishAi(json({ error: "bad json" }, 400), {}); }

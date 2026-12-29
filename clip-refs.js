@@ -5,9 +5,16 @@
 const WIKI_UA = "ClipFarmer/1.0 (https://clipfarmer-epx.pages.dev; educational reference lookup)";
 const FRANCHISE_RE = /\b(marvel|dc comics|dc|anime|manga|pokemon|star wars|disney|nintendo|naruto|one piece|dragon ball|spider-?man|batman|superman)\b/i;
 const STYLE_RE = /\b(comic(?:s| book)?(?: panels?)?|character designs?|manga|anime style|pixel art|studio ghibli|cel[- ]shaded|noir|cinematic)\b/i;
-const ACTION_RE = /\b(fight(?:ing)?|combat|battle|duel|vs\.?|versus)\b/i;
+const ACTION_RE = /\b(fight(?:s|ing)?|combat|battle|duel|vs\.?|versus)\b/i;
 const SFX_RE = /\b(sound effects?|sfx|fight sounds?|whoosh|punch|impact)\b/i;
-const STOP = new Set(["the", "a", "an", "and", "or", "with", "from", "into", "for", "about", "make", "clip", "short", "video", "real", "clean", "use", "using", "god", "of", "monday", "mondays", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]);
+const STOP = new Set(["the", "a", "an", "and", "or", "with", "from", "into", "for", "about", "make", "clip", "short", "video", "real", "clean", "use", "using", "god", "of", "mischief", "stories", "marvel", "comics", "comic", "style", "camera", "monday", "mondays", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"]);
+const ACTION_BEATS = [
+  "both characters clash in the center, trading stylized blows, low camera angle",
+  "one fighter fires an energy blast and the other dodges sideways, motion blur, no blood",
+  "the dodging fighter counters with a strike while an illusion duplicate splits off",
+  "close impact beat, armor and cloak reacting, slow-motion sparks, no injury",
+  "both fighters still in frame, final clash, cinematic quick-cut energy, no blood"
+];
 
 export function wantsSfx(text) {
   return SFX_RE.test(String(text || "")) || ACTION_RE.test(String(text || ""));
@@ -25,7 +32,7 @@ export function extractSubjects(text) {
     if (clean.length < 3 || STOP.has(clean.toLowerCase())) return;
     if (!found.some((item) => item.toLowerCase() === clean.toLowerCase())) found.push(clean);
   };
-  const vs = raw.match(/\b([A-Z][A-Za-z0-9'’-]+(?:\s+[A-Z][A-Za-z0-9'’-]+){0,3})\s+(?:fighting|vs\.?|versus|against)\s+([A-Z][A-Za-z0-9'’-]+(?:\s+[A-Z][A-Za-z0-9'’-]+){0,3})\b/);
+  const vs = raw.match(/\b([A-Z][A-Za-z0-9'’-]+)\b[\s\S]{0,240}?\b(?:fights|fighting|vs\.?|versus|against)\s+([A-Z][A-Za-z0-9'’-]+(?:\s+[A-Z][A-Za-z0-9'’-]+){0,3})\b/);
   if (vs) {
     add(vs[1]);
     add(vs[2]);
@@ -75,6 +82,34 @@ export function buildSearchQueries(idea, memory) {
   });
   if (!queries.length && styles.length) add(styles[0] + " reference");
   return { subjects, styles, queries: queries.slice(0, 6) };
+}
+
+export function costumeBible(idea) {
+  const raw = String(idea || "");
+  const bits = [];
+  const re = /\b([A-Z][A-Za-z0-9'’-]+(?:\s+[A-Z][A-Za-z0-9'’-]+)?)\b[^()]{0,90}\(([^)]{3,180})\)/g;
+  let hit;
+  while ((hit = re.exec(raw))) {
+    const name = hit[1].replace(/\s+/g, " ").trim();
+    if (STOP.has(name.toLowerCase())) continue;
+    bits.push(name + " must look like: " + hit[2].replace(/\s+/g, " ").trim());
+  }
+  if (!bits.length) {
+    extractSubjects(raw).slice(0, 2).forEach((name) => bits.push(name + " keeps the same costume in every shot"));
+  }
+  return bits.join(". ");
+}
+
+export function lockActionScenes(idea, scenes, guidance) {
+  const list = Array.isArray(scenes) ? scenes : [];
+  if (!wantsAction(idea)) return list;
+  const bible = [costumeBible(idea), String(guidance || "").slice(0, 280)].filter(Boolean).join(". ");
+  return list.map((scene, index) => {
+    const beat = ACTION_BEATS[index % ACTION_BEATS.length];
+    const visual = [bible, "Both characters fully visible in the same frame.", beat, "High-detail 3D CGI cinematic film still, consistent designs, clean, no text.", String((scene && scene.visual) || "")]
+      .filter(Boolean).join(" ").replace(/\s+/g, " ").trim().slice(0, 700);
+    return Object.assign({}, scene, { visual, text: "", narration: "" });
+  });
 }
 
 export function guidanceFromRefs(found) {
@@ -186,7 +221,7 @@ export async function findReferences(idea, memory, deps) {
 
 const api = {
   wantsSfx, wantsAction, extractSubjects, extractStyles, needsReferences,
-  buildSearchQueries, guidanceFromRefs, findReferences
+  buildSearchQueries, guidanceFromRefs, costumeBible, lockActionScenes, findReferences
 };
 
 if (typeof window !== "undefined") window.ClipRefs = api;
