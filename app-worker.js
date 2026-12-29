@@ -48170,7 +48170,7 @@ function genPlanRender(p) {
     const L = D[i] + (i < n - 1 ? fade : 0);
     const Ls = L.toFixed(3);
     if (scenes[i].video) {
-      vin.push("-i", "shot" + i + ".mp4");
+      vin.push("-stream_loop", "-1", "-i", "shot" + i + ".mp4");
       chains.push("[" + i + ":v]scale=1080:1920:force_original_aspect_ratio=increase:flags=lanczos,crop=1080:1920,setsar=1,minterpolate=fps=30:mi_mode=blend,trim=duration=" + Ls + ",setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration=" + Ls + ",trim=duration=" + Ls + ",setpts=PTS-STARTPTS,fps=30,settb=1/30[v" + i + "]");
     } else {
       vin.push("-loop", "1", "-framerate", "30", "-t", L.toFixed(3), "-i", "big" + i + ".jpg");

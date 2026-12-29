@@ -683,6 +683,10 @@
         }
       })();
       await Promise.all([pictures, voices]);
+      if (project.action) {
+        var hold = Math.max(2.8, (ask.seconds || 30) / Math.max(1, project.scenes.length));
+        project.scenes.forEach(function (s) { s.dur = Math.max(s.dur || 0, hold); });
+      }
       setStep(msg, "render", "run", null, 0.02);
       var rendered = await renderProject(project, function (m) { setStep(msg, "render", "run", m.label, m.ratio); });
       var id = crypto.randomUUID();
