@@ -1,6 +1,9 @@
 # Headless type-to-clip job used when Aman's PC clip server is offline.
 # Triggered by the Pages worker through workflow_dispatch. Keep this on main
 # so the default-branch workflow can be started with GH_ACTIONS_TOKEN.
+# Public-repo safety: workflow_dispatch only. Do not add pull_request or
+# pull_request_target. Forks cannot start this workflow, and this job does
+# not read repository secrets.
 name: Clip job
 
 on:
@@ -41,6 +44,7 @@ concurrency:
 
 jobs:
   clip:
+    if: github.repository == 'meltedlamp/clip-farmer'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
