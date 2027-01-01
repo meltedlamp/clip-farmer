@@ -2,6 +2,8 @@
 # Backend, desktop, installer, and docs stay out of the upload.
 # The live redesigned frontend is the source of truth in git; this workflow must
 # never publish an empty auth-config.js or a loose swarm.js import.
+# Public-repo safety: push to main and workflow_dispatch only. Do not add
+# pull_request or pull_request_target, so fork PRs never receive deploy secrets.
 name: Deploy Cloudflare Pages
 
 on:
@@ -15,6 +17,7 @@ permissions:
 
 jobs:
   deploy:
+    if: github.repository == 'meltedlamp/clip-farmer'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
